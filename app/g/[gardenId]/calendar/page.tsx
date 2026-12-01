@@ -1,4 +1,5 @@
-// Phase 1 (calendar): month grid, dots — Booked (burgundy), Hold (gold), Available (chhota green dot).
+// UtsavGhar: har din ka box (tareekh + function ka naam), rang se status — Booked (burgundy), Hold (peela), Available (hara).
+// Box ka hisaab lib/calendar.ts mein, drawing components/CalendarGrid.tsx mein. Query pehle jaisi hai.
 // Din par tap karne se neeche us din ka booking card. Query aur date logic pehle jaisi hai.
 // Phase 1 change: function type ka chip FunctionTag (ek hi naam-source) se; slot aur type alag dikhte hain.
 import Link from 'next/link';
@@ -6,6 +7,8 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { requireGarden } from '@/lib/auth';
 import { todayISO, monthRange, prettyDate, SLOT_LABEL } from '@/lib/format';
 import { FunctionTag } from '@/components/FunctionTag';
+import { CalendarGrid } from '@/components/CalendarGrid';
+import { summarizeDays } from '@/lib/calendar';
 
 export default async function CalendarPage({ params, searchParams }: {
   params: Promise<{ gardenId: string }>; searchParams: Promise<{ m?: string; d?: string }>;
@@ -24,14 +27,7 @@ export default async function CalendarPage({ params, searchParams }: {
     .order('event_date');
   const rows = data ?? [];
 
-  // Har din ka status: confirmed ho to booked dot, sirf hold ho to hold dot, kuch na ho to available
-  const dayState = new Map<string, { confirmed: boolean; hold: boolean }>();
-  for (const r of rows) {
-    const cur = dayState.get(r.event_date) ?? { confirmed: false, hold: false };
-    if (r.status === 'confirmed') cur.confirmed = true;
-    if (r.status === 'hold') cur.hold = true;
-    dayState.set(r.event_date, cur);
-  }
+  const summary = summarizeDays(rows);
 
   const [y, m] = ym.split('-').map(Number);
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -60,33 +56,11 @@ export default async function CalendarPage({ params, searchParams }: {
         <div className="grid grid-cols-7 gap-1 pb-2 text-center text-[14px] font-semibold uppercase tracking-wide text-brown/70">
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d}>{d}</div>)}
         </div>
-        <div className="grid grid-cols-7 gap-1">
-          {cells.map((day, i) => {
-            if (day === null) return <div key={`b${i}`} />;
-            const date = `${ym}-${String(day).padStart(2, '0')}`;
-            const st = dayState.get(date);
-            const isSel = sel === date;
-            const isToday = today === date;
-            return (
-              <Link key={date} href={`?m=${ym}&d=${date}`}
-                aria-label={`${prettyDate(date)}${st?.confirmed ? ', booked' : st?.hold ? ', hold' : ', khaali'}`}
-                className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl text-[15px] font-semibold transition-colors
-                  ${isSel ? 'bg-burgundy text-ivory shadow-card' : 'text-brown hover:bg-ivory'}
-                  ${isToday && !isSel ? 'ring-1 ring-gold' : ''}`}>
-                <span>{day}</span>
-                <span className="mt-1 flex h-2 items-center gap-0.5">
-                  {st?.confirmed && <span className={`h-1.5 w-1.5 rounded-full ${isSel ? 'bg-ivory' : 'bg-burgundy'}`} />}
-                  {st?.hold && <span className={`h-1.5 w-1.5 rounded-full ${isSel ? 'bg-gold-light' : 'bg-gold'}`} />}
-                  {!st && <span className={`h-1.5 w-1.5 rounded-full ${isSel ? 'bg-ivory/80' : 'bg-success'}`} />}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
+        <CalendarGrid ym={ym} cells={cells} summary={summary} sel={sel} today={today} />
         <ul className="mt-4 flex flex-wrap gap-4 border-t border-gold/40 pt-3 text-sm font-semibold text-brown/85">
           <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-burgundy" aria-hidden="true" /> Booked</li>
           <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-gold" aria-hidden="true" /> Hold</li>
-          <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-success" aria-hidden="true" /> Available</li>
+          <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-success" aria-hidden="true" /> Available (khaali)</li>
         </ul>
       </section>
 
