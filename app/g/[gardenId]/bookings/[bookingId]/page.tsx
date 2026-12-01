@@ -1,13 +1,16 @@
 import Link from 'next/link';
 import { requireGarden } from '@/lib/auth';
 import { canEditBooking, canSeeMoney } from '@/lib/roles';
-import { formatINR, prettyDate, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
+import { formatINR, prettyDate, todayISO, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
 import { receiptText, reminderText, waLink } from '@/lib/whatsapp';
 import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Flash } from '@/components/Flash';
 import { BookingFields, type RateRow } from '@/components/BookingFields';
 import { SubmitButton } from '@/components/SubmitButton';
 import { saveBooking, cancelBooking, saveChecklist } from '../actions';
+import { PaymentLedger } from '@/components/PaymentLedger';
+import { buildLedger, paymentReceiptText, type PaymentRow } from '@/lib/payments';
+import { addPayment, voidPayment } from './payment-actions';
 
 // Booking ka detail: customer, paisa (owner), rate lines (owner), checklist, WhatsApp receipt aur reminder.
 export default async function BookingDetail({ params, searchParams }: {
@@ -30,14 +33,18 @@ export default async function BookingDetail({ params, searchParams }: {
   let lines = [] as { item_name: string; unit_type: string; quantity: number; unit_rate: number; line_total: number }[];
   let items: RateRow[] = [];
   let garden: { name: string } | null = null;
+  let payments: PaymentRow[] = [];
   const qty: Record<string, string> = {};
   if (owner) {
-    const [m, l, it, g] = await Promise.all([
+    const [m, l, it, g, pay] = await Promise.all([
       sb.from('booking_money').select('*').eq('booking_id', bid).maybeSingle(),
       sb.from('booking_lines').select('*').eq('booking_id', bid),
       sb.from('rate_items').select('id, name, unit_type, peak_rate, off_rate').eq('garden_id', gid).eq('active', true).order('sort_order'),
       sb.from('gardens').select('name').eq('id', gid).single(),
+      sb.from('booking_payments').select('id, receipt_no, paid_on, amount, mode, note, voided_at, created_at').eq('booking_id', bid).eq('garden_id', gid).order('created_at'),
     ]);
+    // Ledger table (migrations/005) abhi database mein na ho to error aati hai: tab ledger khaali dikhti hai, baaki page chalta hai.
+    payments = ((pay.error ? [] : pay.data) ?? []) as PaymentRow[];
     money = m.data as MoneyRow | null;
     lines = (l.data ?? []) as typeof lines;
     items = (it.data ?? []) as RateRow[];
@@ -102,6 +109,23 @@ export default async function BookingDetail({ params, searchParams }: {
           </div>
         </section>
       )}
+
+      {owner && money && !cancelled && garden && (() => {
+        const ledger = buildLedger(Number(money.total_amount), Number(money.advance), Number(money.balance_paid), payments);
+        const links: Record<string, string | null> = {};
+        let running = Number(money.advance) + ledger.oldPaid;
+        for (const e of ledger.entries) {
+          if (e.kind !== 'payment') continue;
+          running += Number(e.payment.amount);
+          links[e.payment.id] = waLink(b.phone, paymentReceiptText({
+            gardenName: garden!.name, customerName: b.customer_name, receiptNo: e.payment.receipt_no, paidOn: e.payment.paid_on,
+            amount: Number(e.payment.amount), mode: e.payment.mode, eventDate: b.event_date,
+            total: Number(money!.total_amount), received: running, balance: e.balanceAfter,
+          }));
+        }
+        return <PaymentLedger ledger={ledger} balance={Number(money.balance)} today={todayISO()} canAdd links={links}
+          addAction={addPayment.bind(null, gid, bid)} voidAction={voidPayment.bind(null, gid, bid)} />;
+      })()}
 
       <section id="checklist" className="rounded-lg border bg-white p-4">
         <h2 className="font-semibold">Function-day checklist</h2>
