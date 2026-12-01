@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireGarden } from '@/lib/auth';
 import { canEditBooking, canSeeMoney } from '@/lib/roles';
 import { formatINR, prettyDate, todayISO, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
-import { receiptText, reminderText, waLink } from '@/lib/whatsapp';
+import { receiptText, reminderText, waLink, dueReminderLink } from '@/lib/whatsapp';
 import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Flash } from '@/components/Flash';
 import { BookingFields, type RateRow } from '@/components/BookingFields';
@@ -73,6 +73,12 @@ export default async function BookingDetail({ params, searchParams }: {
     ? waLink(b.phone, reminderText({ gardenName: garden.name, customerName: b.customer_name, eventDate: b.event_date, slot: b.slot, balance: Number(money.balance) }))
     : null;
 
+  const dueArgs = owner && money && garden && !cancelled
+    ? { gardenName: garden.name, customerName: b.customer_name, eventDate: b.event_date, slot: b.slot, balance: Number(money.balance) }
+    : null;
+  const dueLinkHinglish = dueArgs ? dueReminderLink(b.phone, dueArgs) : null;
+  const dueLinkHindi = dueArgs ? dueReminderLink(b.phone, { ...dueArgs, lang: 'hindi' }) : null;
+
   return (
     <main className="space-y-4 p-4">
       <Link href={`/g/${gid}/bookings`} className="text-sm underline">‹ Bookings</Link>
@@ -106,6 +112,9 @@ export default async function BookingDetail({ params, searchParams }: {
           <div className="col-span-2 flex flex-wrap gap-2 pt-2">
             {receiptLink && <a href={receiptLink} target="_blank" rel="noreferrer" className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</a>}
             {reminderLink && <a href={reminderLink} target="_blank" rel="noreferrer" className="rounded border px-3 py-2">2 din pehle reminder</a>}
+            {dueLinkHinglish && <a href={dueLinkHinglish} target="_blank" rel="noreferrer" className="rounded bg-amber-500 px-3 py-2 font-semibold text-white">Baaki rakam reminder</a>}
+            {dueLinkHindi && <a href={dueLinkHindi} target="_blank" rel="noreferrer" className="rounded border border-amber-500 px-3 py-2">बाकी रकम रिमाइंडर (हिंदी)</a>}
+            {dueArgs && dueArgs.balance > 0 && !dueLinkHinglish && <p className="w-full text-sm font-semibold text-red-700">Phone number sahi nahi hai, WhatsApp link nahi ban saka.</p>}
           </div>
         </section>
       )}

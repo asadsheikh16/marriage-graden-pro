@@ -5,6 +5,7 @@ import { parsePage, rangeFor, PAGE_SIZE } from '@/lib/pagination';
 import { todayISO, formatINR, SLOT_LABEL, EVENT_LABEL, prettyDate } from '@/lib/format';
 import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Pager } from '@/components/Pager';
+import { dueReminderLink } from '@/lib/whatsapp';
 
 const FILTERS = ['all', 'upcoming', 'past', 'pending'] as const;
 
@@ -56,6 +57,13 @@ export default async function BookingsPage({ params, searchParams }: {
     booking_money?: { total_amount: number; balance: number; payment_status: string } | null;
   }>;
 
+  // Reminder ke liye garden ka naam (sirf owner, aur sirf jab list mein baaki wali booking ho)
+  const needsName = owner && rows.some((r) => {
+    const mm = Array.isArray(r.booking_money) ? r.booking_money[0] : r.booking_money;
+    return r.status !== 'cancelled' && mm && Number(mm.balance) > 0;
+  });
+  const gardenName = needsName ? ((await sb.from('gardens').select('name').eq('id', gid).maybeSingle()).data?.name as string | undefined) ?? null : null;
+
   const tabs = [
     { key: 'all', label: 'Sab' }, { key: 'upcoming', label: 'Aane wale' },
     { key: 'past', label: 'Pichle' }, ...(owner ? [{ key: 'pending', label: 'Pending payment' }] : []),
@@ -87,6 +95,9 @@ export default async function BookingsPage({ params, searchParams }: {
       <ul className="divide-y rounded-lg border bg-white">
         {rows.map((b) => {
           const m = Array.isArray(b.booking_money) ? b.booking_money[0] : b.booking_money;
+          const remind = owner && gardenName && m && b.status !== 'cancelled'
+            ? dueReminderLink(b.phone, { gardenName, customerName: b.customer_name, eventDate: b.event_date, slot: b.slot, balance: Number(m.balance) })
+            : null;
           return (
             <li key={b.id}>
               <Link href={`/g/${gid}/bookings/${b.id}`} className="block p-3">
@@ -110,6 +121,11 @@ export default async function BookingsPage({ params, searchParams }: {
                   </div>
                 )}
               </Link>
+              {remind && (
+                <div className="px-3 pb-3">
+                  <a href={remind} target="_blank" rel="noreferrer" className="inline-block rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white">WhatsApp reminder bhejein</a>
+                </div>
+              )}
             </li>
           );
         })}

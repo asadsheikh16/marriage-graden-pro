@@ -64,3 +64,42 @@ export function reminderText(i: ReminderInput): string {
     'Kisi bhi tarah ki madad ke liye is chat par likhein. Dhanyavaad!',
   ].join('\n');
 }
+
+export type ReminderLang = 'hinglish' | 'hindi';
+
+export interface DueReminderInput {
+  gardenName: string;
+  customerName: string;
+  eventDate: string;
+  slot: string;
+  balance: number;
+  lang?: ReminderLang;
+}
+
+/**
+ * Baaki rakam ka reminder (payment due). Garden ka naam, function ki tareekh aur baaki rakam ke saath.
+ * Hinglish (default) ya Hindi (Devanagari). Balance 0 ya kam ho to null: poora paisa mil chuka hai, reminder nahi banta.
+ */
+export function dueReminderText(i: DueReminderInput): string | null {
+  if (!(i.balance > 0)) return null;
+  const when = prettyDate(i.eventDate);
+  const slot = SLOT_LABEL[i.slot] ?? i.slot;
+  if (i.lang === 'hindi') {
+    return [
+      `नमस्ते ${i.customerName} जी,`,
+      `${i.gardenName} की ओर से याद दिलाना चाहते हैं: आपके कार्यक्रम (${when}, ${slot}) का ${formatINR(i.balance)} बाकी है।`,
+      'कृपया समय पर जमा कर दें। धन्यवाद!',
+    ].join('\n');
+  }
+  return [
+    `Namaste ${i.customerName} ji,`,
+    `${i.gardenName} ki taraf se yaad dilana hai: aapke function (${when}, ${slot}) ka ${formatINR(i.balance)} baaki hai.`,
+    'Kripya time par jama kar dein. Dhanyavaad!',
+  ].join('\n');
+}
+
+/** Reminder ka wa.me link. Phone galat ya balance 0 ho to null (button nahi dikhta). */
+export function dueReminderLink(phone: string, input: DueReminderInput): string | null {
+  const text = dueReminderText(input);
+  return text === null ? null : waLink(phone, text);
+}
