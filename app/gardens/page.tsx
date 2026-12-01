@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { Flash } from '@/components/Flash';
+import { SubmitButton } from '@/components/SubmitButton';
 import { createGarden } from './actions';
 
 // Login user ke sab gardens. Owner naya garden bana sakta hai (platform admin ke liye).
@@ -31,7 +32,7 @@ export default async function GardensPage({ searchParams }: { searchParams: Prom
         <h2 className="font-semibold">Naya garden banayein</h2>
         <input name="name" required minLength={2} placeholder="Garden ka naam" className="w-full rounded border p-3" />
         <input name="phone" inputMode="tel" placeholder="Owner ka phone (optional)" className="w-full rounded border p-3" />
-        <button className="w-full rounded-lg bg-navy p-3 font-semibold text-white">Garden banayein</button>
+        <SubmitButton label="Garden banayein" pendingLabel="Ban raha hai..." className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
       </form>
     </main>
   );

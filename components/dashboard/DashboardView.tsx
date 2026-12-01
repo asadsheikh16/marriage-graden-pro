@@ -7,8 +7,18 @@ import type { LucideIcon } from 'lucide-react';
 import { CalendarDays, Users, Wallet, Clock, Plus, BookMarked, PhoneCall } from 'lucide-react';
 import { formatINR, SLOT_LABEL } from '@/lib/format';
 import { FunctionTag } from '@/components/FunctionTag';
+import { holdState } from '@/lib/hold';
 
-export interface DashBooking { id: string; customer_name: string; slot: string; status: string; event_type: string; event_date?: string }
+// Hold chip: expired hold ko alag dikhata hai (lal), active hold amber, baaki Booked.
+function HoldChip({ b }: { b: DashBooking }) {
+  if (b.status !== 'hold') return <span className="rmg-chip rmg-chip-green">Booked</span>;
+  if (holdState(b.status, b.hold_until) === 'expired') {
+    return <span className="rmg-chip rmg-chip-hold !border-red-400 !text-red-800">Hold expired</span>;
+  }
+  return <span className="rmg-chip rmg-chip-hold">Hold</span>;
+}
+
+export interface DashBooking { id: string; customer_name: string; slot: string; status: string; event_type: string; event_date?: string; hold_until?: string | null }
 
 export interface DashboardData {
   gid: string;
@@ -58,7 +68,7 @@ export function DashboardView(d: DashboardData) {
                     <span>{SLOT_LABEL[b.slot] ?? b.slot}</span>
                   </span>
                 </span>
-                {b.status === 'hold' ? <span className="rmg-chip rmg-chip-hold">Hold</span> : <span className="rmg-chip rmg-chip-green">Booked</span>}
+                <HoldChip b={b} />
               </Link>
             </li>
           ))}
@@ -98,7 +108,7 @@ export function DashboardView(d: DashboardData) {
                       <FunctionTag type={b.event_type} />
                     </span>
                   </span>
-                  {b.status === 'hold' ? <span className="rmg-chip rmg-chip-hold">Hold</span> : <span className="rmg-chip rmg-chip-green">Booked</span>}
+                  <HoldChip b={b} />
                 </Link>
               </li>
             ))}

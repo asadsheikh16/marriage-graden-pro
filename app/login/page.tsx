@@ -1,4 +1,5 @@
 import { signIn } from './actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
@@ -11,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           className="w-full rounded-lg border border-stone-300 bg-white p-3" />
         <input name="password" type="password" required autoComplete="current-password" placeholder="Password"
           className="w-full rounded-lg border border-stone-300 bg-white p-3" />
-        <button className="w-full rounded-lg bg-navy p-3 font-semibold text-white">Login karein</button>
+        <SubmitButton label="Login karein" pendingLabel="Login ho raha hai..." className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
         {sp.error && <p className="text-sm text-red-600">{sp.error}</p>}
       </form>
     </main>

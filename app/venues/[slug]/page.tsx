@@ -8,6 +8,7 @@ import {
   shiftMonth, validMonth, VENUE_EVENT_LABEL, normalizeSearch, isISODate,
 } from '@/lib/venues';
 import { submitVenueEnquiry } from './actions';
+import { SubmitButton } from '@/components/SubmitButton';
 
 interface Card {
   slug: string; name: string; city: string | null; area: string | null; capacity: number;
@@ -227,9 +228,7 @@ export default async function VenuePage({ params, searchParams }: {
                 ))}
               </select>
             </label>
-            <button className="h-14 w-full rounded-xl bg-maroon text-base font-semibold text-ivory shadow hover:bg-maroon-deep">
-              Enquiry भेजें
-            </button>
+            <SubmitButton label="Enquiry भेजें" pendingLabel="भेजा जा रहा है..." className="h-14 w-full rounded-xl bg-maroon text-base font-semibold text-ivory shadow hover:bg-maroon-deep" />
           </form>
         </section>
 

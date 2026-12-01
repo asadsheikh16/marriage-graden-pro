@@ -9,6 +9,7 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './globals.css';
 import { Splash } from '@/components/Splash';
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { DEFAULT_BRAND_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen antialiased">
         <Splash />
         {children}
+        <ServiceWorkerRegister />
       </body>
     </html>
   );

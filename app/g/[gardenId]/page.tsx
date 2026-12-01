@@ -31,13 +31,13 @@ export default async function DashboardPage({ params }: { params: Promise<{ gard
 
   const [gardenRes, todayRes, monthRes, prevRes, upcomingRes] = await Promise.all([
     sb.from('gardens').select('name').eq('id', gid).single(),
-    sb.from('bookings').select('id, customer_name, slot, status, event_type')
+    sb.from('bookings').select('id, customer_name, slot, status, event_type, hold_until')
       .eq('garden_id', gid).eq('event_date', today).neq('status', 'cancelled').order('slot'),
     sb.from('bookings').select('id, guests')
       .eq('garden_id', gid).gte('event_date', from).lte('event_date', to).neq('status', 'cancelled'),
     sb.from('bookings').select('id', { count: 'exact', head: true })
       .eq('garden_id', gid).gte('event_date', prev.from).lte('event_date', prev.to).neq('status', 'cancelled'),
-    sb.from('bookings').select('id, customer_name, slot, status, event_type, event_date')
+    sb.from('bookings').select('id, customer_name, slot, status, event_type, event_date, hold_until')
       .eq('garden_id', gid).gt('event_date', today).neq('status', 'cancelled')
       .order('event_date', { ascending: true }).limit(3),
   ]);

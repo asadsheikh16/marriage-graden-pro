@@ -4,6 +4,7 @@ import { requireGarden } from '@/lib/auth';
 import { canEditRates } from '@/lib/roles';
 import { formatINR, prettyDate } from '@/lib/format';
 import { Flash } from '@/components/Flash';
+import { SubmitButton } from '@/components/SubmitButton';
 import { updateRate, addRate, addSeason, deleteSeason } from './actions';
 
 // Rate card aur season (sirf owner). Staff ko ye page nahi milta.
@@ -36,7 +37,7 @@ export default async function RatesPage({ params, searchParams }: {
             <label className="text-xs">Peak ₹<input name="peak_rate" inputMode="decimal" defaultValue={it.peak_rate} className="mt-1 w-full rounded border p-2" /></label>
             <label className="text-xs">Off ₹<input name="off_rate" inputMode="decimal" defaultValue={it.off_rate} className="mt-1 w-full rounded border p-2" /></label>
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="active" defaultChecked={it.active} /> Active</label>
-            <button className="rounded bg-navy px-3 py-2 text-sm text-white">Save</button>
+            <SubmitButton label="Save" pendingLabel="..." className="rounded bg-navy px-3 py-2 text-sm text-white" />
             <p className="col-span-2 text-xs text-stone-500 md:col-span-6">{it.unit_type === 'plate' ? 'Per plate (guests ke hisaab se)' : 'Per event (ek baar)'} · abhi peak {formatINR(Number(it.peak_rate))} / off {formatINR(Number(it.off_rate))}</p>
           </form>
         ))}
@@ -45,7 +46,7 @@ export default async function RatesPage({ params, searchParams }: {
           <select name="unit_type" className="rounded border p-2"><option value="event">Per event</option><option value="plate">Per plate</option></select>
           <input name="peak_rate" inputMode="decimal" placeholder="Peak ₹" className="rounded border p-2" />
           <input name="off_rate" inputMode="decimal" placeholder="Off ₹" className="rounded border p-2" />
-          <button className="col-span-2 rounded bg-gold p-2 font-semibold text-navy md:col-span-5">+ Item jodein</button>
+          <SubmitButton label="+ Item jodein" pendingLabel="Jud raha hai..." className="col-span-2 rounded bg-gold p-2 font-semibold text-navy md:col-span-5" />
         </form>
       </section>
 
@@ -56,7 +57,7 @@ export default async function RatesPage({ params, searchParams }: {
           {(seasons ?? []).map((s) => (
             <li key={s.id} className="flex items-center justify-between p-3 text-sm">
               <span>{s.label}: {prettyDate(s.start_date)} se {prettyDate(s.end_date)}</span>
-              <form action={deleteSeason.bind(null, gid, s.id)}><button className="text-red-700 underline">Hatao</button></form>
+              <form action={deleteSeason.bind(null, gid, s.id)}><SubmitButton label="Hatao" pendingLabel="..." className="text-red-700 underline" /></form>
             </li>
           ))}
           {(seasons ?? []).length === 0 && <li className="p-3 text-sm text-stone-600">Abhi koi custom season nahi.</li>}
@@ -65,7 +66,7 @@ export default async function RatesPage({ params, searchParams }: {
           <input name="label" placeholder="Label (jaise Shaadi muhurat 2027)" className="col-span-2 rounded border p-2" />
           <input type="date" name="start_date" required aria-label="Start date" className="rounded border p-2" />
           <input type="date" name="end_date" required aria-label="End date" className="rounded border p-2" />
-          <button className="col-span-2 rounded bg-navy p-2 text-white md:col-span-4">+ Season jodein</button>
+          <SubmitButton label="+ Season jodein" pendingLabel="Jud raha hai..." className="col-span-2 rounded bg-navy p-2 text-white md:col-span-4" />
         </form>
       </section>
     </main>

@@ -3,8 +3,10 @@ import { requireGarden } from '@/lib/auth';
 import { canEditBooking, canSeeMoney } from '@/lib/roles';
 import { formatINR, prettyDate, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
 import { receiptText, reminderText, waLink } from '@/lib/whatsapp';
+import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Flash } from '@/components/Flash';
 import { BookingFields, type RateRow } from '@/components/BookingFields';
+import { SubmitButton } from '@/components/SubmitButton';
 import { saveBooking, cancelBooking, saveChecklist } from '../actions';
 
 // Booking ka detail: customer, paisa (owner), rate lines (owner), checklist, WhatsApp receipt aur reminder.
@@ -50,6 +52,7 @@ export default async function BookingDetail({ params, searchParams }: {
   const v: Record<string, string | undefined> = {
     customer_name: b.customer_name, phone: b.phone, event_type: b.event_type, event_date: b.event_date,
     slot: b.slot, guests: String(b.guests), status: b.status, notes: b.notes ?? '',
+    hold_until: b.hold_until ?? '',
     discount: money ? String(money.discount) : '', advance: money ? String(money.advance) : '', balance_paid: money ? String(money.balance_paid) : '',
     ...Object.fromEntries(Object.entries(sp).filter(([, val]) => val !== undefined)),
   };
@@ -70,7 +73,9 @@ export default async function BookingDetail({ params, searchParams }: {
         <h1 className="text-xl font-bold text-navy">{b.customer_name}</h1>
         <p className="text-sm text-stone-600">
           {prettyDate(b.event_date)} · {SLOT_LABEL[b.slot]} · {EVENT_LABEL[b.event_type]} · {b.phone}
-          {b.status === 'hold' && <span className="ml-2 rounded bg-amber-200 px-1">HOLD</span>}
+          {b.status === 'hold' && holdState(b.status, b.hold_until) === 'expired'
+            ? <span className="ml-2 rounded bg-red-200 px-1 font-semibold text-red-900">{HOLD_EXPIRED_LABEL} - confirm ya cancel karein</span>
+            : b.status === 'hold' && <span className="ml-2 rounded bg-amber-200 px-1">HOLD</span>}
           {cancelled && <span className="ml-2 rounded bg-stone-300 px-1">CANCELLED</span>}
         </p>
         <p className="text-xs text-stone-500">Time: IST (+{IST_OFFSET.slice(1)})</p>
@@ -107,7 +112,7 @@ export default async function BookingDetail({ params, searchParams }: {
               {c.label}
             </label>
           ))}
-          <button className="rounded bg-navy px-4 py-2 text-white">Checklist save</button>
+          <SubmitButton label="Checklist save" pendingLabel="..." className="rounded bg-navy px-4 py-2 text-white" />
         </form>
       </section>
 
@@ -116,10 +121,10 @@ export default async function BookingDetail({ params, searchParams }: {
           <h2 className="font-semibold">Edit karein</h2>
           <form action={saveBooking.bind(null, gid, bid)} className="space-y-4">
             <BookingFields v={v} owner={owner} items={items} qty={qty} />
-            <button className="w-full rounded-lg bg-navy p-3 font-semibold text-white">Changes save karein</button>
+            <SubmitButton label="Changes save karein" className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
           </form>
           <form action={cancelBooking.bind(null, gid, bid)}>
-            <button className="w-full rounded-lg border border-red-300 p-3 text-red-700">Booking cancel karein</button>
+            <SubmitButton label="Booking cancel karein" pendingLabel="Cancel ho rahi hai..." className="w-full rounded-lg border border-red-300 p-3 text-red-700" />
           </form>
         </section>
       )}

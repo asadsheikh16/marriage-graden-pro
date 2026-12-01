@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requireGarden } from '@/lib/auth';
 import { canManageStaff } from '@/lib/roles';
 import { Flash } from '@/components/Flash';
+import { SubmitButton } from '@/components/SubmitButton';
 import { addStaff, removeStaff } from './actions';
 
 // Team list aur staff add/remove (sirf owner)
@@ -27,7 +28,7 @@ export default async function StaffPage({ params, searchParams }: {
           <li key={m.user_id} className="flex items-center justify-between p-3 text-sm">
             <span>{m.display_name ?? 'Naam nahi'} <span className="ml-2 rounded bg-stone-100 px-2 text-xs uppercase">{m.role}</span></span>
             {m.role === 'staff' && m.user_id !== userId && (
-              <form action={removeStaff.bind(null, gid, m.user_id)}><button className="text-red-700 underline">Hatao</button></form>
+              <form action={removeStaff.bind(null, gid, m.user_id)}><SubmitButton label="Hatao" pendingLabel="..." className="text-red-700 underline" /></form>
             )}
           </li>
         ))}
@@ -38,7 +39,7 @@ export default async function StaffPage({ params, searchParams }: {
         <input name="name" placeholder="Naam" className="w-full rounded border p-3" />
         <input name="email" type="email" required placeholder="Staff ka email" className="w-full rounded border p-3" />
         <input name="password" type="password" required minLength={8} placeholder="Password (kam se kam 8)" className="w-full rounded border p-3" />
-        <button className="w-full rounded-lg bg-navy p-3 font-semibold text-white">Staff jodein</button>
+        <SubmitButton label="Staff jodein" pendingLabel="Jud raha hai..." className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
       </form>
     </main>
   );

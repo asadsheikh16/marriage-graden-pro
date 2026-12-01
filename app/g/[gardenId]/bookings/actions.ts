@@ -10,7 +10,7 @@ import { canEditBooking } from '@/lib/roles';
 import { parseBookingForm, parseNumber } from '@/lib/form';
 import { findClash, DOUBLE_BOOKING_MESSAGE, type SlotBooking } from '@/lib/slots';
 import { calcBooking, rateFor, MoneyError, type RateItem, type RateLine } from '@/lib/money';
-import { friendlyDbError } from '@/lib/errors';
+import { friendlyDbError, safeDbErrorLog } from '@/lib/errors';
 
 type LineRow = RateLine & { rate_item_id: string };
 
@@ -18,7 +18,7 @@ type LineRow = RateLine & { rate_item_id: string };
 function backWith(path: string, fd: FormData, error: string): never {
   const sp = new URLSearchParams();
   fd.forEach((value, key) => {
-    if (typeof value === 'string' && !key.startsWith('qty_')) sp.set(key, value);
+    if (typeof value === 'string' && !key.startsWith('qty_') && !key.startsWith('$ACTION')) sp.set(key, value);
   });
   sp.set('error', error);
   redirect(`${path}?${sp.toString()}`);
@@ -92,7 +92,10 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
     p_lines: lines,
     p_id: bookingId,
   });
-  if (error || !id) return backWith(back, fd, friendlyDbError(error));
+  if (error || !id) {
+    console.error('[save_booking]', JSON.stringify(safeDbErrorLog(error)));
+    return backWith(back, fd, friendlyDbError(error));
+  }
   redirect(`/g/${gardenId}/bookings/${id}?saved=1`);
 }
 

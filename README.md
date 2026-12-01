@@ -62,7 +62,7 @@ marriage-garden-pro/
 ├── HANDOVER.md            ← agar koi AI ya developer na ho to kaise sambhalein; cost
 ├── DEMO_CHECKLIST.md      ← client ko dene se pehle ka test
 ├── schema.sql             ← poora database: tables, guard, RLS, RPC (Supabase SQL Editor mein chalana hai)
-├── middleware.ts          ← har page par login check, session refresh
+├── proxy.ts               ← har page par login check, session refresh (Next 16: middleware ka naya naam)
 ├── .env.example           ← env variables ka sample (asli values nahi)
 ├── package.json           ← scripts: dev, build, start, test
 ├── next.config.mjs, tsconfig.json, tailwind.config.ts, postcss.config.mjs
@@ -78,6 +78,7 @@ marriage-garden-pro/
 │       ├── bookings/      ← list (search, filter, pagination), new, [bookingId] detail + edit
 │       │   └── actions.ts ← saveBooking (UI warning + save_booking RPC), cancelBooking, saveChecklist
 │       ├── enquiries/     ← enquiry list, call-backs, actions.ts
+│       ├── expenses/      ← kharcha (expenses): month filter, category jod, owner only
 │       ├── rates/         ← rate card aur peak season (owner)
 │       ├── staff/         ← team list, staff add/remove (owner) — actions.ts server-only
 │       └── export/route.ts← CSV download (owner only, 403 for staff)
@@ -92,20 +93,27 @@ marriage-garden-pro/
 │   ├── whatsapp.ts        ← receipt aur reminder text, wa.me link (tested)
 │   ├── csv.ts             ← CSV banana (tested)
 │   ├── errors.ts          ← DB error ko Hinglish message (tested)
+│   ├── expenses.ts        ← kharcha categories aur totals (tested)
+│   ├── hold.ts            ← hold ki aakhri date ka rule (tested)
 │   ├── format.ts          ← rupee, IST date, labels
 │   ├── auth.ts            ← requireUser / requireGarden (login aur role guard)
 │   ├── supabase-server.ts ← server client (anon key + login cookie, RLS ke saath)
 │   └── supabase-admin.ts  ← service-role client (server-only, sirf staff ke liye)
 ├── tests/
-│   ├── money.test.ts, slots.test.ts, pagination.test.ts, roles.test.ts, format-form.test.ts  ← npm test
+│   ├── money.test.ts, slots.test.ts, pagination.test.ts, roles.test.ts, format-form.test.ts,
+│   │   hold.test.ts, expenses.test.ts  ← npm test (113 unit tests)
 │   ├── schema-check.sql   ← schema.sql ke liye 45 SQL checks (RLS, guard, paisa)
-│   └── run-schema-check.sh← schema-check chalane ka script
+│   ├── hold-expiry-check.sql ← hold_until ke 6 SQL checks
+│   ├── expenses-check.sql ← expenses ke 8 SQL checks (owner-only RLS, summary)
+│   ├── public-venues-check.sql ← public venues ke 111 SQL checks
+│   ├── phase1/            ← local stack: role-check (35) + browser e2e (23)
+│   └── run-*.sh           ← har SQL check chalane ke scripts
 └── .github/workflows/weekly-db-backup.yml ← har hafte pg_dump (GitHub secret chahiye)
 ```
 
 ## Ek nazar mein kaise chalta hai
 
-1. Browser → `middleware.ts` check karta hai login hai ya nahi.
+1. Browser → `proxy.ts` check karta hai login hai ya nahi.
 2. Page `requireGarden()` se membership aur role nikalta hai (`my_role` RPC).
 3. Data `supabaseServer()` ke through aata hai: anon key + login cookie. RLS filter karta hai.
 4. Booking save `save_booking` RPC se hota hai (ek transaction). Double-booking trigger database mein rokta hai.

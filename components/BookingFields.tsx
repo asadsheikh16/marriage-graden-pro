@@ -42,6 +42,10 @@ export function BookingFields({ v, owner, items, qty }: {
             <option value="hold">Hold (tentative)</option>
           </select>
         </label>
+        <label className="space-y-1 text-sm">Hold ki aakhri date
+          <input type="date" name="hold_until" defaultValue={val('hold_until')} className="w-full rounded border p-3" />
+          <span className="text-xs text-stone-500">Sirf Hold chunne par kaam karti hai. Is date ke baad hold &quot;expired&quot; dikhata hai (data delete nahi hota). Khaali = kabhi expire nahi.</span>
+        </label>
         <label className="space-y-1 text-sm md:col-span-2">Notes
           <textarea name="notes" rows={2} defaultValue={val('notes')} className="w-full rounded border p-3" />
         </label>

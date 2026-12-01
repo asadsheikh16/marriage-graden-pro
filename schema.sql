@@ -66,6 +66,9 @@ create table if not exists public.bookings (
   guests        int  not null default 0 check (guests >= 0),
   -- hold = tentative (confirmed booking ko block nahi karta); cancelled = guard se bahar
   status        text not null default 'confirmed' check (status in ('hold','confirmed','cancelled')),
+  -- hold ki aakhri date (sirf status=hold par maan rakhti hai). Iske baad hold "expired" dikhata hai;
+  -- data delete nahi hota, owner confirm ya cancel karta hai. Purane setup par migrations/003_hold_expiry.sql chalayein.
+  hold_until    date null,
   notes         text,
   created_by    uuid references auth.users(id) on delete set null,
   created_at    timestamptz not null default now(),
@@ -131,6 +134,21 @@ create table if not exists public.enquiries (
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+
+-- Garden ka kharcha: decoration, catering, staff salary, maintenance wagera.
+-- PAISA hai, isliye OWNER ONLY (jaise booking_money). Staff ko koi row nahi dikhti.
+create table if not exists public.expenses (
+  id           uuid primary key default gen_random_uuid(),
+  garden_id    uuid not null references public.gardens(id) on delete cascade,
+  expense_date date not null,
+  category     text not null default 'other'
+               check (category in ('decoration','catering','staff','light_tent','dj_sound','safai','maintenance','other')),
+  description  text not null check (char_length(trim(description)) >= 2),
+  amount       numeric(12,2) not null check (amount > 0),
+  created_by   uuid references auth.users(id) on delete set null,
+  created_at   timestamptz not null default now()
+);
+create index if not exists expenses_garden_date_idx on public.expenses (garden_id, expense_date);
 
 -- Enquiry ka quoted rate (OWNER ONLY). Staff enquiry bana sakta hai, rate nahi dekh sakta.
 create table if not exists public.enquiry_quotes (
@@ -293,7 +311,7 @@ begin
 
   if p_id is null then
     insert into public.bookings (garden_id, customer_name, phone, event_type, event_date, slot,
-                                 guests, status, notes, created_by)
+                                 guests, status, notes, hold_until, created_by)
     values (p_garden,
             trim(p_booking->>'customer_name'),
             p_booking->>'phone',
@@ -303,6 +321,9 @@ begin
             coalesce((p_booking->>'guests')::int, 0),
             coalesce(p_booking->>'status', 'confirmed'),
             nullif(p_booking->>'notes', ''),
+            -- hold_until sirf hold par; confirmed booking par hamesha NULL
+            case when coalesce(p_booking->>'status', 'confirmed') = 'hold'
+                 then nullif(p_booking->>'hold_until', '')::date else null end,
             auth.uid())
     returning id into v_id;
   else
@@ -316,6 +337,9 @@ begin
       guests        = coalesce((p_booking->>'guests')::int, 0),
       status        = coalesce(p_booking->>'status', status),
       notes         = nullif(p_booking->>'notes', ''),
+      -- status confirm hote hi hold_until saaf; hold par nayi date save
+      hold_until    = case when coalesce(p_booking->>'status', status) = 'hold'
+                           then nullif(p_booking->>'hold_until', '')::date else null end,
       updated_at    = now()
     where id = p_id and garden_id = p_garden
     returning id into v_id;
@@ -369,6 +393,22 @@ begin
     order by 1;
 end $$;
 
+-- Mahine/season ka kharcha, category ke hisaab se (OWNER ONLY).
+create or replace function public.expense_summary(p_garden uuid, p_from date, p_to date)
+returns table (category text, entry_count bigint, total numeric)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if public.my_role(p_garden) is distinct from 'owner' then
+    raise exception 'OWNER_ONLY' using errcode = '42501';
+  end if;
+  return query
+    select e.category, count(*)::bigint, coalesce(sum(e.amount), 0)
+    from public.expenses e
+    where e.garden_id = p_garden and e.expense_date between p_from and p_to
+    group by e.category
+    order by coalesce(sum(e.amount), 0) desc;
+end $$;
+
 -- ---------- 5. ROW LEVEL SECURITY ----------
 alter table public.gardens            enable row level security;
 alter table public.garden_members     enable row level security;
@@ -378,6 +418,7 @@ alter table public.bookings           enable row level security;
 alter table public.booking_money      enable row level security;
 alter table public.booking_lines      enable row level security;
 alter table public.function_checklist enable row level security;
+alter table public.expenses           enable row level security;
 alter table public.enquiries          enable row level security;
 alter table public.enquiry_quotes     enable row level security;
 alter table public.booking_slot_locks enable row level security;
@@ -442,6 +483,10 @@ create policy enquiries_owner_delete on public.enquiries for delete to authentic
 
 -- enquiry_quotes: OWNER ONLY (rate quote)
 create policy quotes_owner_all on public.enquiry_quotes for all to authenticated
+  using (public.is_owner(garden_id)) with check (public.is_owner(garden_id));
+
+-- expenses: OWNER ONLY (paisa hai). Staff ko kuch nahi dikhta, kuch nahi kar sakta.
+create policy expenses_owner_all on public.expenses for all to authenticated
   using (public.is_owner(garden_id)) with check (public.is_owner(garden_id));
 
 -- booking_slot_locks: member padh sakta hai (calendar ke liye); likhna sirf trigger

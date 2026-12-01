@@ -32,3 +32,25 @@ export function friendlyDbError(err: DbErrorLike | null | undefined): string {
   }
   return 'Kuch gadbad hui, thodi der baad phir try karein.';
 }
+
+/**
+ * Sirf diagnostic: asli DB error server log (Vercel Runtime Logs) ke liye, customer data ke bina.
+ * Message sirf schema/function wale errors (PGRST*, 42*) ka, jin mein data nahi hota; baaki par sirf code
+ * aur constraint ka naam. hint/details kabhi nahi (unmein values aa sakti hain). Screen par kuch nahi badalta.
+ */
+export function safeDbErrorLog(e: { code?: string; message?: string } | null | undefined): Record<string, string> {
+  const code = e?.code ?? 'none';
+  const msg = e?.message ?? '';
+  const out: Record<string, string> = { code };
+  if (/^(PGRST|42)/.test(code)) {
+    // Sirf identifiers: '...' wala text aur lambe number/email jaise dynamic hisse hata do
+    out.message = msg
+      .replace(/'[^']*'/g, "'?'")
+      .replace(/[\w.+-]+@[\w.-]+/g, '?')
+      .replace(/\d{4,}/g, '?')
+      .slice(0, 200);
+  }
+  const constraint = /constraint "([A-Za-z0-9_]+)"/.exec(msg)?.[1];
+  if (constraint) out.constraint = constraint;
+  return out;
+}

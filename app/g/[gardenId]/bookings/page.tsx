@@ -3,6 +3,7 @@ import { requireGarden } from '@/lib/auth';
 import { canSeeMoney } from '@/lib/roles';
 import { parsePage, rangeFor, PAGE_SIZE } from '@/lib/pagination';
 import { todayISO, formatINR, SLOT_LABEL, EVENT_LABEL, prettyDate } from '@/lib/format';
+import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Pager } from '@/components/Pager';
 
 const FILTERS = ['all', 'upcoming', 'past', 'pending'] as const;
@@ -25,7 +26,7 @@ export default async function BookingsPage({ params, searchParams }: {
   // Owner ko paisa wala join; pending filter ke liye inner join
   const money = owner ? `, booking_money${pendingFilter ? '!inner' : ''}(total_amount, balance, payment_status)` : '';
   let query = sb.from('bookings')
-    .select(`id, customer_name, phone, event_type, event_date, slot, status${money}`, { count: 'exact' })
+    .select(`id, customer_name, phone, event_type, event_date, slot, status, hold_until${money}`, { count: 'exact' })
     .eq('garden_id', gid);
 
   if (f === 'upcoming') query = query.gte('event_date', today).neq('status', 'cancelled').order('event_date', { ascending: true });
@@ -51,6 +52,7 @@ export default async function BookingsPage({ params, searchParams }: {
   const { data, count, error } = await query.range(from, to);
   const rows = (data ?? []) as unknown as Array<{
     id: string; customer_name: string; phone: string; event_type: string; event_date: string; slot: string; status: string;
+    hold_until: string | null;
     booking_money?: { total_amount: number; balance: number; payment_status: string } | null;
   }>;
 
@@ -94,7 +96,9 @@ export default async function BookingsPage({ params, searchParams }: {
                 </div>
                 <div className="text-xs text-stone-600">
                   {EVENT_LABEL[b.event_type]} · {SLOT_LABEL[b.slot]} · {b.phone}
-                  {b.status === 'hold' && <span className="ml-2 rounded bg-amber-200 px-1">HOLD</span>}
+                  {b.status === 'hold' && holdState(b.status, b.hold_until) === 'expired'
+                    ? <span className="ml-2 rounded bg-red-200 px-1 font-semibold text-red-900">{HOLD_EXPIRED_LABEL}</span>
+                    : b.status === 'hold' && <span className="ml-2 rounded bg-amber-200 px-1">HOLD</span>}
                   {b.status === 'cancelled' && <span className="ml-2 rounded bg-stone-300 px-1">CANCELLED</span>}
                 </div>
                 {owner && m && (

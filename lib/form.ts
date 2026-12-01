@@ -17,6 +17,7 @@ export interface BookingInput {
   guests: number;
   status: BookingStatus;   // hold ya confirmed (cancel alag action se)
   notes: string | null;
+  hold_until: string | null; // sirf hold par: YYYY-MM-DD, warna null (lib/hold.ts dekhein)
 }
 
 /**
@@ -67,8 +68,20 @@ export function parseBookingForm(fd: FormData): ParseResult<BookingInput> {
 
   const notes = String(fd.get('notes') ?? '').trim() || null;
 
+  // Hold ki aakhri date: sirf status=hold par maan rakhti hai, warna hamesha null.
+  let holdUntil: string | null = null;
+  if (status === 'hold') {
+    const raw = String(fd.get('hold_until') ?? '').trim();
+    if (raw) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(`${raw}T00:00:00Z`))) {
+        return { ok: false, error: 'Hold ki aakhri date sahi nahi hai' };
+      }
+      holdUntil = raw;
+    }
+  }
+
   return {
     ok: true,
-    value: { customer_name: name, phone, event_type: eventType, event_date: date, slot, guests, status, notes },
+    value: { customer_name: name, phone, event_type: eventType, event_date: date, slot, guests, status, notes, hold_until: holdUntil },
   };
 }

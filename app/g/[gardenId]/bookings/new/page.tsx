@@ -2,6 +2,7 @@ import { requireGarden } from '@/lib/auth';
 import { canSeeMoney } from '@/lib/roles';
 import { Flash } from '@/components/Flash';
 import { BookingFields, type RateRow } from '@/components/BookingFields';
+import { SubmitButton } from '@/components/SubmitButton';
 import { saveBooking } from '../actions';
 
 // Naya booking form. Owner ko rate card aur paisa wala hissa bhi. Staff ko sirf details.
@@ -30,7 +31,7 @@ export default async function NewBookingPage({ params, searchParams }: {
       <Flash error={sp.error} />
       <form action={saveBooking.bind(null, gid, null)} className="mt-4 space-y-4">
         <BookingFields v={sp} owner={owner} items={(items ?? []) as RateRow[]} qty={qty} />
-        <button className="w-full rounded-lg bg-navy p-3 font-semibold text-white">Booking save karein</button>
+        <SubmitButton label="Booking save karein" className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
       </form>
     </main>
   );

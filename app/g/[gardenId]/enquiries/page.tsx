@@ -5,6 +5,7 @@ import { parsePage, rangeFor, PAGE_SIZE } from '@/lib/pagination';
 import { todayISO, istDayBounds, formatINR, prettyDate, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
 import { Pager } from '@/components/Pager';
 import { Flash } from '@/components/Flash';
+import { SubmitButton } from '@/components/SubmitButton';
 import { createEnquiry, updateEnquiry } from './actions';
 
 const STATUS_LABEL: Record<string, string> = { naya: 'Naya', visit: 'Visit', booked: 'Booked' };
@@ -72,7 +73,7 @@ export default async function EnquiriesPage({ params, searchParams }: {
           <input type="time" name="callback_time" aria-label="Call-back time" className="rounded border p-3" />
           {owner && <input name="rate_quoted" inputMode="decimal" placeholder="Rate quote kiya (₹)" className="rounded border p-3" />}
           <textarea name="notes" rows={2} placeholder="Notes" className="rounded border p-3 md:col-span-2" />
-          <button className="rounded-lg bg-navy p-3 font-semibold text-white md:col-span-2">Enquiry save karein</button>
+          <SubmitButton label="Enquiry save karein" className="rounded-lg bg-navy p-3 font-semibold text-white md:col-span-2" />
         </form>
       </details>
 
@@ -97,7 +98,7 @@ export default async function EnquiriesPage({ params, searchParams }: {
                 </select>
                 <input type="date" name="callback_date" aria-label="Call-back date" className="rounded border p-2 text-xs" />
                 <input type="time" name="callback_time" aria-label="Call-back time" className="rounded border p-2 text-xs" />
-                <button className="rounded border px-3 text-xs">Update</button>
+                <SubmitButton label="Update" pendingLabel="..." className="rounded border px-3 text-xs" />
               </form>
             </li>
           );

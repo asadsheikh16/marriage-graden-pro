@@ -1,9 +1,9 @@
 // Phase 1 (More): bottom nav ka "More" page. Owner ko Rates & Season, Staff, Settings, CSV dikhte hain;
 // staff ko sirf apni cheezein. Owner-only links ka rokthaam role check (lib/roles) se hi hai.
 import Link from 'next/link';
-import { Tag, Users, Settings, FileDown, LogOut, PhoneCall, BookMarked } from 'lucide-react';
+import { Tag, Users, Settings, FileDown, LogOut, PhoneCall, BookMarked, IndianRupee } from 'lucide-react';
 import { requireGarden } from '@/lib/auth';
-import { canEditRates, canEditSettings, canExport, canManageStaff } from '@/lib/roles';
+import { canEditRates, canEditSettings, canExport, canManageStaff, canSeeMoney } from '@/lib/roles';
 import { signOut } from '@/app/login/actions';
 
 export default async function MorePage({ params }: { params: Promise<{ gardenId: string }> }) {
@@ -14,6 +14,7 @@ export default async function MorePage({ params }: { params: Promise<{ gardenId:
     { show: true, href: `/g/${gid}/bookings`, label: 'Bookings', hint: 'Sab bookings ki list', Icon: BookMarked },
     { show: true, href: `/g/${gid}/enquiries`, label: 'Enquiries', hint: 'Call-back aur naye lead', Icon: PhoneCall },
     { show: canEditRates(role), href: `/g/${gid}/rates`, label: 'Rates & Season', hint: 'Rate card aur peak season (sirf owner)', Icon: Tag },
+    { show: canSeeMoney(role), href: `/g/${gid}/expenses`, label: 'Kharcha', hint: 'Expenses ka hisaab (sirf owner)', Icon: IndianRupee },
     { show: canManageStaff(role), href: `/g/${gid}/staff`, label: 'Staff', hint: 'Staff add ya hatana (sirf owner)', Icon: Users },
     { show: canEditSettings(role), href: `/g/${gid}/settings`, label: 'Settings', hint: 'Garden ki details (sirf owner)', Icon: Settings },
     { show: canExport(role), href: `/g/${gid}/export`, label: 'CSV export', hint: 'Data download (sirf owner)', Icon: FileDown },

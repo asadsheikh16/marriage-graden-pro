@@ -4,6 +4,7 @@ import { canEditSettings } from '@/lib/roles';
 import { EVENT_TYPES } from '@/lib/form';
 import { VENUE_EVENT_LABEL } from '@/lib/venues';
 import { Flash } from '@/components/Flash';
+import { SubmitButton } from '@/components/SubmitButton';
 import { saveMarketplace } from './actions';
 
 // Garden settings (sirf owner). Sabse upar: "Marketplace par dikhao" ON/OFF (default OFF).
@@ -88,7 +89,7 @@ export default async function SettingsPage({ params, searchParams }: {
           </fieldset>
         </section>
 
-        <button className="w-full rounded-lg bg-navy p-4 font-semibold text-white">Save karein</button>
+        <SubmitButton label="Save karein" className="w-full rounded-lg bg-navy p-4 font-semibold text-white" />
       </form>
     </main>
   );
