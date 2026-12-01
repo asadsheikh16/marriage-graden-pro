@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- UtsavGhar payment receipt (Hindi/English). Sample/demo data for design proof.
+     A4 print: chrome --headless --print-to-pdf. Palette = MGP: burgundy/gold/ivory. -->
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Payment Receipt R-0001 - Royal Marriage Garden</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Inter, 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif; color: #30201D; background: #fff; }
+  .page { width: 210mm; min-height: 297mm; padding: 14mm 16mm; }
+  .band { background: #720F26; color: #FFF5E6; border-radius: 6mm; padding: 7mm 8mm; display: flex; justify-content: space-between; align-items: center; }
+  .band .garden { font-family: 'Playfair Display', 'Noto Serif Devanagari', Georgia, serif; font-size: 26pt; font-weight: 700; line-height: 1.15; }
+  .band .addr { font-size: 9.5pt; opacity: 0.9; margin-top: 2mm; }
+  .band .brand { text-align: right; font-size: 9pt; opacity: 0.9; }
+  .band .brand b { display: block; font-size: 12pt; color: #E9CF8C; }
+  .title { text-align: center; margin: 8mm 0 5mm; }
+  .title h1 { font-size: 17pt; letter-spacing: 0.06em; color: #400817; font-weight: 700; }
+  .title .rule { width: 52mm; height: 1.2mm; background: #D8B45A; margin: 2.5mm auto 0; border-radius: 1mm; }
+  .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2mm 4mm; border: 0.4mm solid #D8B45A; border-radius: 3mm; padding: 3.5mm 5mm; font-size: 10pt; background: #FFF5E6; }
+  .meta b { color: #720F26; }
+  .grid { display: flex; gap: 6mm; margin-top: 6mm; }
+  .box { flex: 1; border: 0.3mm solid #e5d9c8; border-radius: 3mm; padding: 4mm 5mm; }
+  .box h2 { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.08em; color: #8a7f78; margin-bottom: 2mm; font-weight: 600; }
+  .box .big { font-size: 13pt; font-weight: 700; }
+  .box .sub { font-size: 10pt; color: #57534e; margin-top: 1mm; }
+  .amount { margin-top: 6mm; background: #FFF5E6; border: 0.5mm solid #D8B45A; border-radius: 3mm; padding: 5mm; display: flex; justify-content: space-between; align-items: center; }
+  .amount .lbl { font-size: 11pt; font-weight: 600; }
+  .amount .lbl small { display: block; font-size: 9pt; color: #57534e; font-weight: 400; margin-top: 1mm; }
+  .amount .val { font-size: 22pt; font-weight: 800; color: #720F26; }
+  .words { margin-top: 2.5mm; font-size: 10pt; color: #57534e; }
+  table.sum { width: 100%; border-collapse: collapse; margin-top: 6mm; font-size: 11pt; }
+  table.sum th, table.sum td { border: 0.3mm solid #e5d9c8; padding: 3mm 4mm; text-align: left; }
+  table.sum th { background: #f8f1e3; font-weight: 600; width: 42%; }
+  table.sum td { font-weight: 700; }
+  table.sum tr.due td { color: #b91c1c; }
+  .note { margin-top: 5mm; font-size: 9.5pt; color: #57534e; }
+  .signs { display: flex; justify-content: space-between; margin-top: 16mm; }
+  .sign { width: 60mm; text-align: center; font-size: 9.5pt; color: #57534e; }
+  .sign .line { border-top: 0.4mm solid #30201D; margin-bottom: 1.5mm; }
+  .foot { margin-top: 10mm; text-align: center; font-size: 9pt; color: #8a7f78; border-top: 0.3mm solid #e5d9c8; padding-top: 3mm; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="band">
+    <div>
+      <div class="garden">Royal Marriage Garden</div>
+      <div class="addr">Station Road, Kota, Rajasthan &middot; फोन: 98765 43210</div>
+    </div>
+    <div class="brand"><b>UtsavGhar</b>Booking &amp; hisaab app</div>
+  </div>
+
+  <div class="title"><h1>पेमेंट रसीद &middot; PAYMENT RECEIPT</h1><div class="rule"></div></div>
+
+  <div class="meta">
+    <div>रसीद नं. / Receipt No.: <b>R-0001</b></div>
+    <div>तारीख / Date: <b>20 Nov 2026</b></div>
+    <div>पेमेंट मोड / Mode: <b>UPI (यूपीआई)</b></div>
+  </div>
+
+  <div class="grid">
+    <div class="box">
+      <h2>ग्राहक &middot; Customer</h2>
+      <div class="big">Ramesh Sharma</div>
+      <div class="sub">फोन: 98765 43210</div>
+    </div>
+    <div class="box">
+      <h2>कार्यक्रम &middot; Function</h2>
+      <div class="big">Shaadi (शादी)</div>
+      <div class="sub">Sat, 12 Dec 2026 &middot; Raat (6 PM&ndash;2 AM)</div>
+    </div>
+  </div>
+
+  <div class="amount">
+    <div class="lbl">मिली रकम &middot; Amount received<small>pehli kisht (पहली किस्त)</small></div>
+    <div class="val">₹20,000</div>
+  </div>
+  <div class="words">शब्दों में / In words: <b>बीस हजार रुपये मात्र &middot; Twenty thousand rupees only</b></div>
+
+  <table class="sum">
+    <tr><th>कुल रकम &middot; Total booking amount</th><td>₹1,00,000</td></tr>
+    <tr><th>अब तक मिला &middot; Received so far (advance + ye payment)</th><td>₹50,000</td></tr>
+    <tr class="due"><th>बाकी &middot; Balance due</th><td>₹50,000</td></tr>
+  </table>
+
+  <div class="note">Note: Ye rasid UtsavGhar app se bani hai. Baaki rakam function se pehle jama kar dein. Dhanyavaad!</div>
+
+  <div class="signs">
+    <div class="sign"><div class="line"></div>ग्राहक के हस्ताक्षर &middot; Customer signature</div>
+    <div class="sign"><div class="line"></div>मालिक / मैनेजर &middot; Owner / Manager</div>
+  </div>
+
+  <div class="foot">Royal Marriage Garden &middot; UtsavGhar &middot; Demo sample (design proof) &middot; Page 1 of 1</div>
+</div>
+</body>
+</html>
