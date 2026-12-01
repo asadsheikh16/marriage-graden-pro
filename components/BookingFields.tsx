@@ -4,11 +4,12 @@ import { EVENT_LABEL, SLOT_LABEL } from '@/lib/format';
 
 export interface RateRow { id: string; name: string; unit_type: string; peak_rate: number; off_rate: number }
 
-export function BookingFields({ v, owner, items, qty }: {
+export function BookingFields({ v, owner, items, qty, lockPaid = false }: {
   v: Record<string, string | undefined>;
   owner: boolean;
   items: RateRow[];
   qty: Record<string, string>;   // rate item id -> quantity (owner ke liye)
+  lockPaid?: boolean;            // ledger mein payment hai: balance jama sirf Payment ledger se badlega
 }) {
   const val = (k: string) => v[k] ?? '';
   return (
@@ -70,7 +71,9 @@ export function BookingFields({ v, owner, items, qty }: {
               <input name="advance" inputMode="decimal" defaultValue={val('advance')} className="w-full rounded border p-3" />
             </label>
             <label className="space-y-1 text-sm">Balance jama (₹)
-              <input name="balance_paid" inputMode="decimal" defaultValue={val('balance_paid')} className="w-full rounded border p-3" />
+              <input name="balance_paid" inputMode="decimal" defaultValue={val('balance_paid')} readOnly={lockPaid}
+                className={`w-full rounded border p-3 ${lockPaid ? 'bg-stone-100 text-stone-600' : ''}`} />
+              {lockPaid && <span className="block text-xs text-stone-600">Ye Payment ledger se badalta hai (neeche payment jodein ya hatayein).</span>}
             </label>
           </div>
         </fieldset>

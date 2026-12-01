@@ -66,3 +66,18 @@ describe('messages', () => {
     expect(t).toMatch(/Baaki: .*50,000/);
   });
 });
+
+import { resolveBalancePaid } from '../lib/payments';
+describe('balance jama lock', () => {
+  it('no ledger payments: form value is used (old behaviour)', () => {
+    expect(resolveBalancePaid(8000, 5000, false)).toBe(8000);
+    expect(resolveBalancePaid(0, null, false)).toBe(0);
+  });
+  it('ledger payments exist: stored value wins, form cannot lower it', () => {
+    expect(resolveBalancePaid(0, 20000, true)).toBe(20000);
+    expect(resolveBalancePaid(99999, 20000, true)).toBe(20000);
+  });
+  it('ledger exists but stored unknown: fall back to form value', () => {
+    expect(resolveBalancePaid(3000, null, true)).toBe(3000);
+  });
+});

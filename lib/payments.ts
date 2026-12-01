@@ -100,3 +100,12 @@ export function paymentReceiptText(i: PaymentReceiptInput): string {
     'Dhanyavaad!',
   ].join('\n');
 }
+
+/**
+ * Booking form save par "balance jama" kaun si value jaaye.
+ * Ledger mein payment ho to jama sirf ledger se badalta hai: form ki value ignore, database ki value rehti hai
+ * (warna form se jama kam hone par ledger aur booking ka hisaab mil nahi paata). Ledger khaali ho to form ki value chalti hai.
+ */
+export function resolveBalancePaid(posted: number, stored: number | null, hasLedgerPayments: boolean): number {
+  return hasLedgerPayments && stored !== null ? stored : posted;
+}

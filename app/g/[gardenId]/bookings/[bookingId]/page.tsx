@@ -153,7 +153,7 @@ export default async function BookingDetail({ params, searchParams }: {
         <section className="space-y-4 rounded-lg border bg-white p-4">
           <h2 className="font-semibold">Edit karein</h2>
           <form action={saveBooking.bind(null, gid, bid)} className="space-y-4">
-            <BookingFields v={v} owner={owner} items={items} qty={qty} />
+            <BookingFields v={v} owner={owner} items={items} qty={qty} lockPaid={owner && payments.some((p) => !p.voided_at)} />
             <SubmitButton label="Changes save karein" className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
           </form>
           <form action={cancelBooking.bind(null, gid, bid)}>
