@@ -15,6 +15,15 @@ export const FUNCTION_TYPE_LABEL: Readonly<Record<string, string>> = {
 
 export const FUNCTION_TYPE_KEYS = Object.keys(FUNCTION_TYPE_LABEL) as readonly string[];
 
+// Chhote functions (birthday waghera): rate items pehle se nahi bharte, khaali se shuru.
+// Shaadi/Reception jaise bade functions ka purana auto-fill waisa hi rehta hai.
+export const SMALL_FUNCTION_TYPES: readonly string[] = ['birthday_other'];
+
+/** Chhota function hai? (booking form ka auto-fill isi par chalta hai) */
+export function isSmallFunction(eventType: string | null | undefined): boolean {
+  return !!eventType && SMALL_FUNCTION_TYPES.includes(eventType);
+}
+
 /** Function type ka naam. Ajnaat key aaye to wahi key dikhti hai (kuch khaali nahi). */
 export function functionTypeLabel(key: string | null | undefined): string {
   if (!key) return '';

@@ -1,18 +1,31 @@
+'use client';
+
 // Booking ka form (naya ya edit). Staff ko paisa wala hissa nahi dikhta.
-// Ye server component hai: koi browser key ya secret yahan nahi.
+// Client component: event type badalte hi rate items ka auto-fill adjust hota hai.
+// Shaadi/Reception (bade functions): purana behavior - sab items bhare aate hain (event=1, plate=guests).
+// Birthday/other (chhote functions): sab khaali se shuru, sirf chahiye wali cheez bharte hain.
+// Rate box (sirf owner): khaali = season rate apne aap; bhara = wahi rate is booking me.
+import { useState } from 'react';
 import { EVENT_LABEL, SLOT_LABEL } from '@/lib/format';
+import { isSmallFunction } from '@/lib/function-types';
 
 export interface RateRow { id: string; name: string; unit_type: string; peak_rate: number; off_rate: number }
 
-export function BookingFields({ v, owner, items, qty, rates = {}, lockPaid = false }: {
+export function BookingFields({ v, owner, items, qty, rates = {}, lockPaid = false, autoFill = false, guests = '' }: {
   v: Record<string, string | undefined>;
   owner: boolean;
   items: RateRow[];
-  qty: Record<string, string>;   // rate item id -> quantity (owner ke liye)
+  qty: Record<string, string>;   // rate item id -> quantity (URL ya saved booking se; owner ke liye)
   rates?: Record<string, string>; // rate item id -> custom rate (edit page par booking ka saved rate)
   lockPaid?: boolean;            // ledger mein payment hai: balance jama sirf Payment ledger se badlega
+  autoFill?: boolean;            // naya booking: bade functions me items pehle se bhare aate hain
+  guests?: string;               // naya booking: plate items ka default (guests)
 }) {
   const val = (k: string) => v[k] ?? '';
+  const [eventType, setEventType] = useState(val('event_type') || 'shaadi');
+  const small = isSmallFunction(eventType);
+  // Event type badalne par items wala hissa remount hota hai, taaki defaults sahi lag jayein
+  const defaultQty = (it: RateRow) => qty[it.id] ?? (autoFill ? (small ? '' : it.unit_type === 'plate' ? guests : '1') : '');
   return (
     <div className="space-y-4">
       <fieldset className="grid gap-3 md:grid-cols-2">
@@ -23,7 +36,7 @@ export function BookingFields({ v, owner, items, qty, rates = {}, lockPaid = fal
           <input name="phone" inputMode="tel" required defaultValue={val('phone')} placeholder="98765 43210" className="w-full rounded border p-3" />
         </label>
         <label className="space-y-1 text-sm">Event *
-          <select name="event_type" required defaultValue={val('event_type') || 'shaadi'} className="w-full rounded border p-3">
+          <select name="event_type" required value={eventType} onChange={(e) => setEventType(e.target.value)} className="w-full rounded border p-3">
             {Object.entries(EVENT_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </label>
@@ -56,16 +69,23 @@ export function BookingFields({ v, owner, items, qty, rates = {}, lockPaid = fal
       {owner && (
         <fieldset className="space-y-3 rounded-lg border border-gold/60 bg-amber-50/40 p-4">
           <legend className="px-1 font-semibold">Rate aur paisa (sirf owner)</legend>
-          <p className="text-xs text-stone-600">Sirf chahiye wali cheez ki quantity bharein. Khaali quantity = line nahi. Rate khaali chhodo to season ka rate apne aap lagta hai; apna rate likhna ho to bharo.</p>
-          {items.map((it) => (
-            <div key={it.id} className="flex items-center justify-between gap-2 text-sm">
-              <span className="min-w-0 flex-1">{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
-              <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={qty[it.id] ?? ''} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
-                className="w-20 rounded border p-2 text-right" />
-              <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} placeholder="auto rate" aria-label={`${it.name} rate`}
-                className="w-24 rounded border p-2 text-right" />
-            </div>
-          ))}
+          <p className="text-xs text-stone-600">
+            {small
+              ? 'Chhota function: sab khaali se shuru. Sirf chahiye wali cheez ki quantity bharein. Khaali quantity = line nahi.'
+              : 'Khaali quantity = line nahi. Jo cheez nahi chahiye uski quantity khaali kar dein.'}
+            {' '}Rate khaali chhodo to season ka rate apne aap lagta hai; apna rate likhna ho to bharo.
+          </p>
+          <div key={small ? 'small' : 'big'} className="space-y-3">
+            {items.map((it) => (
+              <div key={it.id} className="flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 flex-1">{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
+                <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={defaultQty(it)} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
+                  className="w-20 rounded border p-2 text-right" />
+                <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} placeholder="auto rate" aria-label={`${it.name} rate`}
+                  className="w-24 rounded border p-2 text-right" />
+              </div>
+            ))}
+          </div>
           <div className="grid gap-3 md:grid-cols-3">
             <label className="space-y-1 text-sm">Discount (₹)
               <input name="discount" inputMode="decimal" defaultValue={val('discount')} className="w-full rounded border p-3" />

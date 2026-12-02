@@ -18,10 +18,10 @@ export default async function NewBookingPage({ params, searchParams }: {
     ? await sb.from('rate_items').select('id, name, unit_type, peak_rate, off_rate').eq('garden_id', gid).eq('active', true).order('sort_order')
     : { data: [] as RateRow[] };
 
-  // Koi item pehle se nahi bharta: owner sirf chahiye wali cheez ki qty bhare (khaali = line nahi)
+  // Auto-fill ab form ke andar hota hai (event type ke hisaab se). URL wali qty values yahan se jaati hain.
   const qty: Record<string, string> = {};
   for (const it of (items ?? []) as RateRow[]) {
-    qty[it.id] = sp[`qty_${it.id}`] ?? '';
+    if (sp[`qty_${it.id}`] !== undefined) qty[it.id] = sp[`qty_${it.id}`]!;
   }
 
   return (
@@ -29,7 +29,7 @@ export default async function NewBookingPage({ params, searchParams }: {
       <h1 className="text-xl font-bold text-navy">Naya booking</h1>
       <Flash error={sp.error} />
       <form action={saveBooking.bind(null, gid, null)} className="mt-4 space-y-4">
-        <BookingFields v={sp} owner={owner} items={(items ?? []) as RateRow[]} qty={qty} />
+        <BookingFields v={sp} owner={owner} items={(items ?? []) as RateRow[]} qty={qty} autoFill guests={sp.guests ?? ''} />
         <SubmitButton label="Booking save karein" className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
       </form>
     </main>
