@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#FFF5E6] p-6">
       <section className="w-full max-w-md rounded-[18px] border border-[rgba(216,180,90,0.55)] bg-white p-8 text-center shadow-card">
-        <p className="rmg-eyebrow">Royal Marriage Garden</p>
+        <p className="rmg-eyebrow">UtsavGhar</p>
         <h1 className="rmg-title mt-3 text-2xl font-bold" style={{ color: '#720F26' }}>
           Ye page nahi mila.
         </h1>

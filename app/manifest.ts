@@ -4,12 +4,12 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Marriage Garden Pro',
-    short_name: 'MG Pro',
+    name: 'UtsavGhar',
+    short_name: 'UtsavGhar',
     description: 'Marriage garden booking, calendar, enquiry aur payment ka hisaab',
     start_url: '/',
     display: 'standalone',
-    background_color: '#FAF6F0',
+    background_color: '#720F26',
     theme_color: '#720F26',
     lang: 'hi',
     icons: [

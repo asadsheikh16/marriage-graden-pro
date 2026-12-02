@@ -7,7 +7,7 @@ import manifest from '../app/manifest';
 describe('PWA manifest', () => {
   const m = manifest();
   it('naam, start_url aur standalone display', () => {
-    expect(m.name).toBe('Marriage Garden Pro');
+    expect(m.name).toBe('UtsavGhar');
     expect(m.start_url).toBe('/');
     expect(m.display).toBe('standalone');
   });
