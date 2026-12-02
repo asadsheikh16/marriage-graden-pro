@@ -2,8 +2,8 @@
 
 // Booking ka form (naya ya edit). Staff ko paisa wala hissa nahi dikhta.
 // Client component: event type badalte hi rate items ka auto-fill adjust hota hai.
-// Shaadi/Reception (bade functions): purana behavior - sab items bhare aate hain (event=1, plate=guests).
-// Birthday/other (chhote functions): sab khaali se shuru, sirf chahiye wali cheez bharte hain.
+// Shaadi/Reception: purana behavior - sab items bhare aate hain (event=1, plate=guests).
+// Baaki types (tilak, engagement, birthday/other): sab khaali se shuru, sirf chahiye wali cheez bharte hain.
 // Rate box (sirf owner): khaali = season rate apne aap; bhara = wahi rate is booking me.
 import { useState } from 'react';
 import { EVENT_LABEL, SLOT_LABEL, formatINR } from '@/lib/format';
@@ -73,7 +73,7 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
           <legend className="px-1 font-semibold">Rate aur paisa (sirf owner)</legend>
           <p className="text-xs text-stone-600">
             {small
-              ? 'Chhota function: sab khaali se shuru. Sirf chahiye wali cheez ki quantity bharein. Khaali quantity = line nahi.'
+              ? 'Tilak, engagement, birthday, other: sab khaali se shuru. Sirf chahiye wali cheez ki quantity bharein. Khaali quantity = line nahi.'
               : 'Khaali quantity = line nahi. Jo cheez nahi chahiye uski quantity khaali kar dein.'}
             {' '}Rate khaali chhodo to season ka rate apne aap lagta hai; apna rate likhna ho to bharo.
           </p>

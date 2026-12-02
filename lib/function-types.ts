@@ -15,13 +15,21 @@ export const FUNCTION_TYPE_LABEL: Readonly<Record<string, string>> = {
 
 export const FUNCTION_TYPE_KEYS = Object.keys(FUNCTION_TYPE_LABEL) as readonly string[];
 
-// Chhote functions (birthday waghera): rate items pehle se nahi bharte, khaali se shuru.
-// Shaadi/Reception jaise bade functions ka purana auto-fill waisa hi rehta hai.
-export const SMALL_FUNCTION_TYPES: readonly string[] = ['birthday_other'];
+// BOOKING FORM KA AUTO-FILL CONFIG (Asad ka faisla, 2 Dec 2026):
+// Sirf yahan likhe function types me rate items apne aap bhare aate hain (jaisa pehle tha).
+// Baaki sab types (tilak, engagement, birthday_other...) khaali form se shuru hote hain -
+// owner sirf chahiye wali cheez ki quantity bharta hai.
+// Naya type ka behavior badalna ho to bas is list me jodo ya hatao. Bas yahi ek jagah hai.
+export const AUTOFILL_FUNCTION_TYPES: readonly string[] = ['shaadi', 'reception'];
 
-/** Chhota function hai? (booking form ka auto-fill isi par chalta hai) */
+/** Is function type me booking form ke items auto-fill hote hain? */
+export function hasAutoFill(eventType: string | null | undefined): boolean {
+  return !!eventType && AUTOFILL_FUNCTION_TYPES.includes(eventType);
+}
+
+/** Khaali-start function hai? (booking form isi par chalta hai) */
 export function isSmallFunction(eventType: string | null | undefined): boolean {
-  return !!eventType && SMALL_FUNCTION_TYPES.includes(eventType);
+  return !hasAutoFill(eventType);
 }
 
 /** Function type ka naam. Ajnaat key aaye to wahi key dikhti hai (kuch khaali nahi). */
