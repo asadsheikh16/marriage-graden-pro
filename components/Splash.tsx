@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { BRAND_TAGLINE } from '@/lib/brand';
 
 const SEEN_KEY = 'ug-splash-seen'; // localStorage: pehli visit par ek baar
-const SHOW_MS = 2950; // badge + wordmark animation poori ho, phir fade
+const SHOW_MS = 3850; // tile + badge + wordmark + tagline animation poori ho, phir fade
 
 // Splash: sirf pehli baar (is browser mein). Server par hamesha dikhta hai, client par
 // agar pehle dekha hai to turant hat jaata hai, taaki hydration na toote.
@@ -33,7 +33,7 @@ export function Splash() {
     <div
       aria-hidden="true"
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-300 ${leaving ? 'opacity-0' : 'opacity-100'}`}
-      style={{ background: 'radial-gradient(120% 90% at 50% 38%, #82122C 0%, #5C0B1F 62%, #470818 100%)' }}
+      style={{ background: 'radial-gradient(120% 90% at 50% 38%, #FFFDF7 0%, #FAF3E3 62%, #F1E4CB 100%)' }}
     >
       <svg width="150" height="150" viewBox="0 0 240 240" fill="none" role="img" aria-label="UtsavGhar badge">
         <defs>
@@ -43,6 +43,7 @@ export function Splash() {
           </linearGradient>
         </defs>
         {/* 660 = 2*pi*105, 604 = 2*pi*96 — explicit lengths, pathLength nahi */}
+        <rect className="ug-tile" x="6" y="6" width="228" height="228" rx="48" fill="#5C0B1F" />
         <circle className="ug-ring1" cx="120" cy="120" r="105" stroke="#C9A24B" strokeWidth="4" />
         <circle className="ug-ring2" cx="120" cy="120" r="96" stroke="#C9A24B" strokeOpacity="0.55" strokeWidth="1.5" />
         <g className="ug-crown" stroke="url(#ug-gold)" strokeLinecap="round" fill="none">
@@ -60,9 +61,9 @@ export function Splash() {
       <svg className="ug-toran mt-3" width="240" height="56" viewBox="0 0 640 150" fill="none">
         <defs>
           <linearGradient id="ug-tgold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="640" y2="0">
-            <stop offset="0" stopColor="#C49A3F" />
-            <stop offset="0.5" stopColor="#EBCE87" />
-            <stop offset="1" stopColor="#C49A3F" />
+            <stop offset="0" stopColor="#8C6A1C" />
+            <stop offset="0.5" stopColor="#C9A24B" />
+            <stop offset="1" stopColor="#8C6A1C" />
           </linearGradient>
         </defs>
         <path className="ug-festoon" d="M 14 26 Q 320 118 626 26" stroke="url(#ug-tgold)" strokeWidth="7" strokeLinecap="round" fill="none" />
@@ -75,11 +76,11 @@ export function Splash() {
           <path d="M 544 62 q 10 17 0 32 q -10 -15 0 -32 z" />
         </g>
       </svg>
-      <h1 className="ug-word rmg-title mt-1 text-3xl font-semibold" style={{ color: '#FFF5E6' }}>
-        Utsav<span style={{ color: '#E3C578' }}>Ghar</span>
+      <h1 className="ug-word rmg-title mt-1 text-3xl font-semibold" style={{ color: '#5C0B1F' }}>
+        Utsav<span style={{ color: '#8C6A1C' }}>Ghar</span>
       </h1>
-      <span className="ug-rule mt-3 block h-0.5 w-28 rounded" style={{ background: 'linear-gradient(90deg, transparent, #E3C578 18%, #B8913F 50%, #E3C578 82%, transparent)' }} />
-      <p className="ug-tag mt-3 text-sm tracking-[0.3em]" style={{ color: '#EFE0C2' }}>{BRAND_TAGLINE.toUpperCase()}</p>
+      <span className="ug-rule mt-3 block h-0.5 w-28 rounded" style={{ background: 'linear-gradient(90deg, transparent, #C9A24B 18%, #8C6A1C 50%, #C9A24B 82%, transparent)' }} />
+      <p className="ug-tag mt-3 text-sm tracking-[0.3em]" style={{ color: '#7A5C2E' }}>{BRAND_TAGLINE.toUpperCase()}</p>
     </div>
   );
 }
