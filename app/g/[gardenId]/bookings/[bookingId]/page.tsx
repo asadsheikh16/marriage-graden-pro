@@ -99,7 +99,7 @@ export default async function BookingDetail({ params, searchParams }: {
       {owner && money && (
         <section className="grid grid-cols-2 gap-3 rounded-lg border bg-white p-4 text-sm">
           <div><p className="text-stone-500">Kul rakam</p><p className="font-semibold">{formatINR(Number(money.total_amount))}</p></div>
-          <div><p className="text-stone-500">Mila (advance + balance)</p><p className="font-semibold">{formatINR(received)}</p></div>
+          <div><p className="text-stone-500">Kul jama</p><p className="font-semibold">{formatINR(received)}</p></div>
           <div><p className="text-stone-500">Baaki</p><p className="font-semibold">{formatINR(Number(money.balance))}</p></div>
           <div><p className="text-stone-500">Status</p>
             <p className={`font-semibold ${money.payment_status === 'paid' ? 'text-green-700' : 'text-red-700'}`}>{money.payment_status === 'paid' ? 'Paid' : 'Pending'}</p></div>
@@ -154,7 +154,7 @@ export default async function BookingDetail({ params, searchParams }: {
         <section className="space-y-4 rounded-lg border bg-white p-4">
           <h2 className="font-semibold">Edit karein</h2>
           <form action={saveBooking.bind(null, gid, bid)} className="space-y-4">
-            <BookingFields v={v} owner={owner} items={items} qty={qty} rates={rates} lockPaid={owner && payments.some((p) => !p.voided_at)} />
+            <BookingFields v={v} owner={owner} items={items} qty={qty} rates={rates} />
             <SubmitButton label="Changes save karein" className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
           </form>
           <form action={cancelBooking.bind(null, gid, bid)}>

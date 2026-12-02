@@ -4,7 +4,7 @@
 // Har action pehle requireGarden() se login + membership + role check karta hai.
 // Asli rokthaam database (RLS + trigger) mein bhi hai.
 
-import { resolveBalancePaid } from '@/lib/payments';
+
 import { redirect } from 'next/navigation';
 import { requireGarden } from '@/lib/auth';
 import { canEditBooking } from '@/lib/roles';
@@ -79,18 +79,17 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
     }
 
     const discount = parseNumber(fd.get('discount'));
-    const advance = parseNumber(fd.get('advance'));
-    let balancePaid = parseNumber(fd.get('balance_paid'));
+    // Advance / Balance jama ke dabbe hata diye: payment sirf ledger (Payment jodein) se jama hota hai.
+    // Purani booking ka saved advance/balance_paid waise ka waisa rehta hai (koi data loss nahi);
+    // naya booking 0 se shuru hota hai, phir payment ledger ki lines banti hain.
+    let advance = 0;
+    let balancePaid = 0;
     if (bookingId) {
-      // Ledger mein payment ho to jama sirf ledger se badalta hai (lib/payments.ts). Ledger table na ho to error ignore, purana tareeka chalta hai.
-      const { count, error: payErr } = await sb.from('booking_payments').select('id', { count: 'exact', head: true })
-        .eq('booking_id', bookingId).eq('garden_id', gardenId).is('voided_at', null);
-      if (!payErr && (count ?? 0) > 0) {
-        const { data: cur } = await sb.from('booking_money').select('balance_paid').eq('booking_id', bookingId).maybeSingle();
-        balancePaid = resolveBalancePaid(balancePaid, cur ? Number(cur.balance_paid) : null, true);
-      }
+      const { data: cur } = await sb.from('booking_money').select('advance, balance_paid').eq('booking_id', bookingId).maybeSingle();
+      advance = cur ? Number(cur.advance) || 0 : 0;
+      balancePaid = cur ? Number(cur.balance_paid) || 0 : 0;
     }
-    if ([discount, advance, balancePaid].some((n) => Number.isNaN(n))) {
+    if (Number.isNaN(discount)) {
       return backWith(back, fd, 'Paise ki rakam sahi likhein (sirf number)');
     }
     try {

@@ -6,22 +6,24 @@
 // Birthday/other (chhote functions): sab khaali se shuru, sirf chahiye wali cheez bharte hain.
 // Rate box (sirf owner): khaali = season rate apne aap; bhara = wahi rate is booking me.
 import { useState } from 'react';
-import { EVENT_LABEL, SLOT_LABEL } from '@/lib/format';
+import { EVENT_LABEL, SLOT_LABEL, formatINR } from '@/lib/format';
 import { isSmallFunction } from '@/lib/function-types';
 
 export interface RateRow { id: string; name: string; unit_type: string; peak_rate: number; off_rate: number }
 
-export function BookingFields({ v, owner, items, qty, rates = {}, lockPaid = false, autoFill = false, guests = '' }: {
+export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = false, guests = '' }: {
   v: Record<string, string | undefined>;
   owner: boolean;
   items: RateRow[];
   qty: Record<string, string>;   // rate item id -> quantity (URL ya saved booking se; owner ke liye)
   rates?: Record<string, string>; // rate item id -> custom rate (edit page par booking ka saved rate)
-  lockPaid?: boolean;            // ledger mein payment hai: balance jama sirf Payment ledger se badlega
   autoFill?: boolean;            // naya booking: bade functions me items pehle se bhare aate hain
   guests?: string;               // naya booking: plate items ka default (guests)
 }) {
   const val = (k: string) => v[k] ?? '';
+  // Purani booking ka pehle ka jama (advance + balance jama) - sirf dikhane ke liye, badalta ledger se hai
+  const oldAdvance = Number(val('advance')) || 0;
+  const oldBalance = Number(val('balance_paid')) || 0;
   const [eventType, setEventType] = useState(val('event_type') || 'shaadi');
   const small = isSmallFunction(eventType);
   // Event type badalne par items wala hissa remount hota hai, taaki defaults sahi lag jayein
@@ -90,14 +92,22 @@ export function BookingFields({ v, owner, items, qty, rates = {}, lockPaid = fal
             <label className="space-y-1 text-sm">Discount (₹)
               <input name="discount" inputMode="decimal" defaultValue={val('discount')} className="w-full rounded border p-3" />
             </label>
-            <label className="space-y-1 text-sm">Advance (₹)
-              <input name="advance" inputMode="decimal" defaultValue={val('advance')} className="w-full rounded border p-3" />
-            </label>
-            <label className="space-y-1 text-sm">Balance jama (₹)
-              <input name="balance_paid" inputMode="decimal" defaultValue={val('balance_paid')} readOnly={lockPaid}
-                className={`w-full rounded border p-3 ${lockPaid ? 'bg-stone-100 text-stone-600' : ''}`} />
-              {lockPaid && <span className="block text-xs text-stone-600">Ye Payment ledger se badalta hai (neeche payment jodein ya hatayein).</span>}
-            </label>
+          </div>
+          <div className="rounded-lg border border-gold/50 bg-white/70 p-3 text-xs text-stone-700">
+            <p className="font-semibold text-navy">Payment yahan nahi bharta</p>
+            <p className="mt-1">
+              Booking save karne ke baad booking page par <b>Payment jodein</b> se jama karein: har payment ki alag line,
+              tareekh, Cash/UPI/Bank aur receipt number milta hai. (Pehle ke &quot;Advance&quot; aur &quot;Balance jama&quot; dabbe hata diye - dono ka kaam ab ye ek ledger karta hai.)
+            </p>
+            {oldAdvance + oldBalance > 0 && (
+              <p className="mt-1">
+                Is booking ka pehle ka jama <b>{formatINR(oldAdvance + oldBalance)}</b>
+                {oldAdvance > 0 && <> (advance {formatINR(oldAdvance)}{oldBalance > 0 ? ' + ' : ''}</>}
+                {oldBalance > 0 && <>balance jama {formatINR(oldBalance)}</>}
+                {oldAdvance > 0 && oldBalance > 0 && ')'}
+                {' '}history ke liye rakha hai - ledger mein &quot;Pehle ka jama&quot; ke roop me dikhega, kam ya zyada nahi hoga.
+              </p>
+            )}
           </div>
         </fieldset>
       )}
