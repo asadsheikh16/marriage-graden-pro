@@ -35,6 +35,7 @@ export default async function BookingDetail({ params, searchParams }: {
   let garden: { name: string } | null = null;
   let payments: PaymentRow[] = [];
   const qty: Record<string, string> = {};
+  const rates: Record<string, string> = {};
   if (owner) {
     const [m, l, it, g, pay] = await Promise.all([
       sb.from('booking_money').select('*').eq('booking_id', bid).maybeSingle(),
@@ -51,7 +52,7 @@ export default async function BookingDetail({ params, searchParams }: {
     garden = g.data as { name: string } | null;
     for (const line of lines) {
       const match = items.find((i) => i.name === line.item_name);
-      if (match) qty[match.id] = String(line.quantity);
+      if (match) { qty[match.id] = String(line.quantity); rates[match.id] = String(line.unit_rate); }
     }
   }
 
@@ -153,7 +154,7 @@ export default async function BookingDetail({ params, searchParams }: {
         <section className="space-y-4 rounded-lg border bg-white p-4">
           <h2 className="font-semibold">Edit karein</h2>
           <form action={saveBooking.bind(null, gid, bid)} className="space-y-4">
-            <BookingFields v={v} owner={owner} items={items} qty={qty} lockPaid={owner && payments.some((p) => !p.voided_at)} />
+            <BookingFields v={v} owner={owner} items={items} qty={qty} rates={rates} lockPaid={owner && payments.some((p) => !p.voided_at)} />
             <SubmitButton label="Changes save karein" className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
           </form>
           <form action={cancelBooking.bind(null, gid, bid)}>

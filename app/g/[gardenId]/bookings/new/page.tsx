@@ -18,11 +18,10 @@ export default async function NewBookingPage({ params, searchParams }: {
     ? await sb.from('rate_items').select('id, name, unit_type, peak_rate, off_rate').eq('garden_id', gid).eq('active', true).order('sort_order')
     : { data: [] as RateRow[] };
 
-  // Default: event items = 1, plate items = guests (URL ke guests se)
-  const guests = sp.guests ?? '';
+  // Koi item pehle se nahi bharta: owner sirf chahiye wali cheez ki qty bhare (khaali = line nahi)
   const qty: Record<string, string> = {};
   for (const it of (items ?? []) as RateRow[]) {
-    qty[it.id] = sp[`qty_${it.id}`] ?? (it.unit_type === 'plate' ? guests : '1');
+    qty[it.id] = sp[`qty_${it.id}`] ?? '';
   }
 
   return (

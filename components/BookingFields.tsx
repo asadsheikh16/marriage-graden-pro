@@ -4,11 +4,12 @@ import { EVENT_LABEL, SLOT_LABEL } from '@/lib/format';
 
 export interface RateRow { id: string; name: string; unit_type: string; peak_rate: number; off_rate: number }
 
-export function BookingFields({ v, owner, items, qty, lockPaid = false }: {
+export function BookingFields({ v, owner, items, qty, rates = {}, lockPaid = false }: {
   v: Record<string, string | undefined>;
   owner: boolean;
   items: RateRow[];
   qty: Record<string, string>;   // rate item id -> quantity (owner ke liye)
+  rates?: Record<string, string>; // rate item id -> custom rate (edit page par booking ka saved rate)
   lockPaid?: boolean;            // ledger mein payment hai: balance jama sirf Payment ledger se badlega
 }) {
   const val = (k: string) => v[k] ?? '';
@@ -55,13 +56,15 @@ export function BookingFields({ v, owner, items, qty, lockPaid = false }: {
       {owner && (
         <fieldset className="space-y-3 rounded-lg border border-gold/60 bg-amber-50/40 p-4">
           <legend className="px-1 font-semibold">Rate aur paisa (sirf owner)</legend>
-          <p className="text-xs text-stone-600">Rate season ke hisaab se apne aap lagta hai (peak / off). Khaali quantity = line nahi.</p>
+          <p className="text-xs text-stone-600">Sirf chahiye wali cheez ki quantity bharein. Khaali quantity = line nahi. Rate khaali chhodo to season ka rate apne aap lagta hai; apna rate likhna ho to bharo.</p>
           {items.map((it) => (
-            <label key={it.id} className="flex items-center justify-between gap-3 text-sm">
-              <span>{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
-              <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={qty[it.id] ?? ''} placeholder={it.unit_type === 'plate' ? 'plates' : '1'}
+            <div key={it.id} className="flex items-center justify-between gap-2 text-sm">
+              <span className="min-w-0 flex-1">{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
+              <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={qty[it.id] ?? ''} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
+                className="w-20 rounded border p-2 text-right" />
+              <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} placeholder="auto rate" aria-label={`${it.name} rate`}
                 className="w-24 rounded border p-2 text-right" />
-            </label>
+            </div>
           ))}
           <div className="grid gap-3 md:grid-cols-3">
             <label className="space-y-1 text-sm">Discount (₹)

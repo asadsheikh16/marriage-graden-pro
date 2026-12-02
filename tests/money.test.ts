@@ -1,6 +1,6 @@
 // Payment calculation ke tests: balance, paid/pending, discount, galat input.
 import { describe, it, expect } from 'vitest';
-import { calcBooking, lineTotal, rateFor, MoneyError, round2 } from '../lib/money';
+import { calcBooking, lineTotal, rateFor, resolveUnitRate, MoneyError, round2 } from '../lib/money';
 
 const rent = { item_name: 'Hall / garden rent', unit_type: 'event' as const, quantity: 1, unit_rate: 150000 };
 const plates = { item_name: 'Catering (per plate)', unit_type: 'plate' as const, quantity: 300, unit_rate: 500 };
@@ -94,5 +94,23 @@ describe('lineTotal, rateFor, round2', () => {
     const item = { id: '1', name: 'DJ', unit_type: 'event' as const, peak_rate: 25000, off_rate: 15000 };
     expect(rateFor(item, 'peak')).toBe(25000);
     expect(rateFor(item, 'off')).toBe(15000);
+  });
+});
+
+describe('resolveUnitRate (per-booking rate)', () => {
+  const item = { id: 'x', name: 'Hall rent', unit_type: 'event' as const, peak_rate: 200000, off_rate: 150000 };
+  it('khaali box = season rate', () => {
+    expect(resolveUnitRate(item, 'peak', '')).toBe(200000);
+    expect(resolveUnitRate(item, 'off', null)).toBe(150000);
+    expect(resolveUnitRate(item, 'peak', '   ')).toBe(200000);
+  });
+  it('custom rate bhara ho to wahi', () => {
+    expect(resolveUnitRate(item, 'peak', '50000')).toBe(50000);
+    expect(resolveUnitRate(item, 'off', '999.50')).toBe(999.5);
+  });
+  it('galat rate par error', () => {
+    expect(() => resolveUnitRate(item, 'peak', 'abc')).toThrow(MoneyError);
+    expect(() => resolveUnitRate(item, 'peak', '-5')).toThrow(MoneyError);
+    expect(() => resolveUnitRate(item, 'peak', '100000000')).toThrow(MoneyError);
   });
 });

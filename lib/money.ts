@@ -58,6 +58,20 @@ export function rateFor(item: RateItem, season: Season): number {
 }
 
 /**
+ * Booking form ka rate: owner ne rate box bhara ho to wahi rate, khaali ho to season rate.
+ * Khaali string ya null = season rate. Galat value (NaN, negative, 1 crore se zyada) par MoneyError.
+ */
+export function resolveUnitRate(item: RateItem, season: Season, raw: string | null): number {
+  const t = (raw ?? '').trim();
+  if (t === '') return rateFor(item, season);
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < 0 || n > 99_99_999) {
+    throw new MoneyError(`${item.name} ka rate sahi nahi hai`);
+  }
+  return round2(n);
+}
+
+/**
  * Booking ka poora hisaab.
  * - subtotal = sab lines ka jod
  * - total = subtotal - discount (discount subtotal se zyada nahi ho sakta)

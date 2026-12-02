@@ -10,7 +10,7 @@ import { requireGarden } from '@/lib/auth';
 import { canEditBooking } from '@/lib/roles';
 import { parseBookingForm, parseNumber } from '@/lib/form';
 import { findClash, DOUBLE_BOOKING_MESSAGE, type SlotBooking } from '@/lib/slots';
-import { calcBooking, rateFor, MoneyError, type RateItem, type RateLine } from '@/lib/money';
+import { calcBooking, resolveUnitRate, MoneyError, type RateItem, type RateLine } from '@/lib/money';
 import { friendlyDbError, safeDbErrorLog } from '@/lib/errors';
 
 type LineRow = RateLine & { rate_item_id: string };
@@ -19,7 +19,7 @@ type LineRow = RateLine & { rate_item_id: string };
 function backWith(path: string, fd: FormData, error: string): never {
   const sp = new URLSearchParams();
   fd.forEach((value, key) => {
-    if (typeof value === 'string' && !key.startsWith('qty_') && !key.startsWith('$ACTION')) sp.set(key, value);
+    if (typeof value === 'string' && !key.startsWith('qty_') && !key.startsWith('rate_') && !key.startsWith('$ACTION')) sp.set(key, value);
   });
   sp.set('error', error);
   redirect(`${path}?${sp.toString()}`);
@@ -64,9 +64,16 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
       const qty = parseNumber(fd.get(`qty_${item.id}`));
       if (Number.isNaN(qty) || qty < 0) return backWith(back, fd, `${item.name} ki quantity sahi nahi hai`);
       if (qty > 0) {
+        let unitRate: number;
+        try {
+          // Rate box bhara ho to wahi (sirf owner ka form), khaali ho to season rate
+          unitRate = resolveUnitRate(item, s, typeof fd.get(`rate_${item.id}`) === 'string' ? String(fd.get(`rate_${item.id}`)) : null);
+        } catch (e) {
+          return backWith(back, fd, e instanceof MoneyError ? e.message : 'Rate sahi nahi hai');
+        }
         lines.push({
           rate_item_id: item.id, item_name: item.name, unit_type: item.unit_type as RateLine['unit_type'],
-          quantity: qty, unit_rate: rateFor(item, s),
+          quantity: qty, unit_rate: unitRate,
         });
       }
     }
