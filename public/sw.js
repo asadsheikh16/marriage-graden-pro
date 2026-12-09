@@ -2,12 +2,14 @@
 // Rule: pages NETWORK-FIRST (booking ka data hamesha taaza), offline ho to pichhla
 // cached page ya ek chhota offline message. Static files (_next/static, icons) CACHE-FIRST.
 // Login/data kabhi stale na dikhaye isliye koi page forcefully cache nahi karte.
-const STATIC_CACHE = 'mgp-static-v1';
-const PAGE_CACHE = 'mgp-pages-v1';
+// Naye cache naam (v1 -> utsavghar): purane MGP cache activate par delete ho jaate hain, taaki
+// purane cached MG icons sabke phone se hat jaayein.
+const STATIC_CACHE = 'utsavghar-static-v1';
+const PAGE_CACHE = 'utsavghar-pages-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(['/icons/icon-192.png'])));
+  event.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(['/icons/ug-icon-192.png'])));
 });
 
 self.addEventListener('activate', (event) => {
@@ -24,8 +26,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Static files: pehle cache, nahi to network (aur cache mein daal do)
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+  // _next/static: hashed immutable files, cache-first theek hai
+  if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         const copy = res.clone();
@@ -33,6 +35,18 @@ self.addEventListener('fetch', (event) => {
         return res;
       }))
     );
+    return;
+  }
+
+  // Icons: stale-while-revalidate — cached dikhao, par background mein taaza fetch karke
+  // cache badal do. Agli launch par naya icon. (Purana MG icon isi cache-first se phansa tha.)
+  if (url.pathname.startsWith('/icons/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      const hit = await cache.match(req);
+      const fresh = fetch(req).then((res) => { cache.put(req, res.clone()); return res; }).catch(() => null);
+      return hit || (await fresh) || fetch(req);
+    })());
     return;
   }
 

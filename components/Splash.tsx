@@ -1,28 +1,28 @@
-// UtsavGhar splash: sirf pehli visit par, ~2.9 second, UG royal badge (ring draw, crown, monogram,
-// diamonds) + toran + wordmark + tagline. CSS animation mein pathLength ka use nahi — explicit
-// dash lengths (Chrome/Tailwind ke saath pathLength CSS mein kaam nahi karta). localStorage flag.
+// UtsavGhar splash: har cold start par ek baar (sessionStorage), ~4.7 second. UG royal badge (ring draw,
+// crown, monogram, diamonds) + toran + wordmark + tagline. CSS animation mein pathLength ka use nahi — explicit
+// dash lengths (Chrome/Tailwind ke saath pathLength CSS mein kaam nahi karta).
 'use client';
 
 import { useEffect, useState } from 'react';
 import { BRAND_TAGLINE } from '@/lib/brand';
 
-const SEEN_KEY = 'ug-splash-seen'; // localStorage: pehli visit par ek baar
-const SHOW_MS = 3850; // tile + badge + wordmark + tagline animation poori ho, phir fade
+const SEEN_KEY = 'ug-splash-seen'; // sessionStorage: app cold start par ek baar (installed PWA mein bhi dikhe)
+const SHOW_MS = 4700; // badge ~2.6s mein poora, phir ~1.6s ruk kar fade
 
-// Splash: sirf pehli baar (is browser mein). Server par hamesha dikhta hai, client par
-// agar pehle dekha hai to turant hat jaata hai, taaki hydration na toote.
+// Splash: har session mein pehli baar. Server par hamesha dikhta hai, client par
+// agar is session mein dekha hai to turant hat jaata hai, taaki hydration na toote.
 export function Splash() {
   const [visible, setVisible] = useState(true);
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     let seen = false;
-    try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch { seen = false; }
+    try { seen = sessionStorage.getItem(SEEN_KEY) === '1'; } catch { seen = false; }
     if (seen) { setVisible(false); return; }
     // Storage tab likhte hain jab splash band ho (StrictMode ke double-effect se bachne ke liye)
     const fade = setTimeout(() => setLeaving(true), SHOW_MS - 300);
     const gone = setTimeout(() => {
-      try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* storage band ho to bhi chalega */ }
+      try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* storage band ho to bhi chalega */ }
       setVisible(false);
     }, SHOW_MS);
     return () => { clearTimeout(fade); clearTimeout(gone); };

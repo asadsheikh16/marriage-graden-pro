@@ -91,17 +91,17 @@ input, select, textarea { font-size: 16px; } /* phone par zoom rokne ke liye */
 .ug-tile { opacity: 0; animation: ug-tile-in 0.45s ease-out forwards; transform-box: fill-box; transform-origin: center; }
 .ug-ring1 { stroke-dasharray: 660; stroke-dashoffset: 660; animation: ug-draw1 0.7s ease-out 0.3s forwards; }
 .ug-ring2 { stroke-dasharray: 604; stroke-dashoffset: 604; animation: ug-draw2 0.6s ease-out 0.5s forwards; }
-.ug-crown { opacity: 0; animation: ug-pop 0.45s ease-out 0.95s forwards; transform-origin: 120px 50px; }
-.ug-mono { opacity: 0; animation: ug-fade-up 0.5s ease-out 1.35s forwards; }
+.ug-crown { opacity: 0; animation: ug-pop 0.45s ease-out 0.55s forwards; transform-origin: 120px 50px; }
+.ug-mono { opacity: 0; animation: ug-fade-up 0.5s ease-out 0.7s forwards; }
 .ug-dmd { opacity: 0; animation: ug-pop 0.35s ease-out forwards; transform-box: fill-box; transform-origin: center; }
-.ug-dmd1 { animation-delay: 1.65s; }
-.ug-dmd2 { animation-delay: 1.76s; }
-.ug-dmd3 { animation-delay: 1.87s; }
-.ug-festoon { stroke-dasharray: 700; stroke-dashoffset: 700; animation: ug-draw3 0.55s ease-out 2.4s forwards; }
-.ug-drops { opacity: 0; animation: ug-fade-up 0.4s ease-out 2.7s forwards; }
-.ug-word { opacity: 0; animation: ug-fade-up 0.5s ease-out 1.9s forwards; }
-.ug-rule { transform: scaleX(0); animation: ug-rule-in 0.45s ease-out 2.75s forwards; }
-.ug-tag { opacity: 0; animation: ug-fade-up 0.45s ease-out 3.05s forwards; }
+.ug-dmd1 { animation-delay: 1.05s; }
+.ug-dmd2 { animation-delay: 1.16s; }
+.ug-dmd3 { animation-delay: 1.27s; }
+.ug-festoon { stroke-dasharray: 700; stroke-dashoffset: 700; animation: ug-draw3 0.55s ease-out 1.85s forwards; }
+.ug-drops { opacity: 0; animation: ug-fade-up 0.4s ease-out 2.15s forwards; }
+.ug-word { opacity: 0; animation: ug-fade-up 0.5s ease-out 1.35s forwards; }
+.ug-rule { transform: scaleX(0); animation: ug-rule-in 0.45s ease-out 2.35s forwards; }
+.ug-tag { opacity: 0; animation: ug-fade-up 0.45s ease-out 2.6s forwards; }
 @media (prefers-reduced-motion: reduce) {
   .rmg-splash-in, .rmg-glow { animation: none; }
   .ug-tile, .ug-ring1, .ug-ring2, .ug-crown, .ug-mono, .ug-dmd, .ug-festoon, .ug-drops, .ug-word, .ug-rule, .ug-tag { animation: none; opacity: 1; stroke-dashoffset: 0; transform: none; }

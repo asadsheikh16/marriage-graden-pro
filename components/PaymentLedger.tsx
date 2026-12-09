@@ -37,7 +37,7 @@ export function PaymentLedger({ ledger, balance, today, canAdd, links, addAction
               </div>
               {p.note && <p className="text-stone-600">{p.note}</p>}
               <div className="flex flex-wrap gap-2">
-                {link && <a href={link} target="_blank" rel="noreferrer" className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</a>}
+                {link && <a href={link} className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</a>}
                 {canAdd && (
                   <form action={voidAction.bind(null, p.id)}>
                     <SubmitButton label="Galat hai, hatayein" pendingLabel="..." className="rounded border border-red-300 px-3 py-2 text-red-700" />

@@ -123,7 +123,7 @@ export default async function BookingsPage({ params, searchParams }: {
               </Link>
               {remind && (
                 <div className="px-3 pb-3">
-                  <a href={remind} target="_blank" rel="noreferrer" className="inline-block rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white">WhatsApp reminder bhejein</a>
+                  <a href={remind} className="inline-block rounded bg-green-600 px-3 py-2 text-sm font-semibold text-white">WhatsApp reminder bhejein</a>
                 </div>
               )}
             </li>

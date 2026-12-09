@@ -13,8 +13,8 @@ describe('PWA manifest', () => {
   });
   it('192 aur 512 icons hain, aur files bhi maujood', () => {
     const srcs = (m.icons ?? []).map((i) => i.src);
-    expect(srcs).toContain('/icons/icon-192.png');
-    expect(srcs).toContain('/icons/icon-512.png');
+    expect(srcs).toContain('/icons/ug-icon-192.png');
+    expect(srcs).toContain('/icons/ug-icon-512.png');
     for (const src of srcs) {
       expect(existsSync(join(__dirname, '..', 'public', src)), `${src} file missing`).toBe(true);
     }
@@ -37,6 +37,6 @@ describe('service worker', () => {
     expect(layout).toContain('ServiceWorkerRegister');
   });
   it('apple touch icon maujood hai (iPhone ke liye)', () => {
-    expect(existsSync(join(__dirname, '..', 'public', 'icons', 'apple-touch-icon.png'))).toBe(true);
+    expect(existsSync(join(__dirname, '..', 'public', 'icons', 'ug-apple-touch-icon.png'))).toBe(true);
   });
 });
