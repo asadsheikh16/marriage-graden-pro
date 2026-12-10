@@ -47,3 +47,10 @@ export const requireGarden = cache(async function requireGarden(gardenId: string
   if (role !== 'owner' && role !== 'staff') redirect('/gardens');
   return { sb, userId: user.id, role: role as Role };
 });
+
+/** Garden display name, shared by the layout and page for this request only. */
+export const getGardenName = cache(async (gardenId: string): Promise<string | null> => {
+  const { sb } = await requireGarden(gardenId);
+  const { data } = await sb.from('gardens').select('name').eq('id', gardenId).maybeSingle();
+  return data?.name ?? null;
+});

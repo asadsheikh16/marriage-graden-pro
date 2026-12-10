@@ -4,7 +4,7 @@
 // button aakhri card ko na dhakein.
 import Link from 'next/link';
 import { Plus, LogOut } from 'lucide-react';
-import { requireGarden } from '@/lib/auth';
+import { getGardenName, requireGarden } from '@/lib/auth';
 import { canSeeMoney } from '@/lib/roles';
 import { signOut } from '@/app/login/actions';
 import { BottomNav, SideNav } from '@/components/AppNav';
@@ -13,10 +13,9 @@ import { DEFAULT_BRAND_NAME } from '@/lib/brand';
 
 export default async function GardenLayout({ children, params }: { children: React.ReactNode; params: Promise<{ gardenId: string }> }) {
   const { gardenId: gid } = await params;
-  const { sb, role } = await requireGarden(gid);
-  const { data: garden } = await sb.from('gardens').select('name').eq('id', gid).single();
+  const [{ role }, gardenName] = await Promise.all([requireGarden(gid), getGardenName(gid)]);
   const owner = canSeeMoney(role);
-  const name = garden?.name || DEFAULT_BRAND_NAME;
+  const name = gardenName || DEFAULT_BRAND_NAME;
 
   return (
     <div className="min-h-screen">

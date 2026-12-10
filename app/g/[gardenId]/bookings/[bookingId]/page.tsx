@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireGarden } from '@/lib/auth';
+import { getGardenName, requireGarden } from '@/lib/auth';
 import { canEditBooking, canSeeMoney } from '@/lib/roles';
 import { formatINR, prettyDate, todayISO, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
 import { receiptText, reminderText, waLink, dueReminderLink } from '@/lib/whatsapp';
@@ -22,12 +22,6 @@ export default async function BookingDetail({ params, searchParams }: {
   const { sb, role } = await requireGarden(gid);
   const owner = canSeeMoney(role);
 
-  const { data: b } = await sb.from('bookings').select('*').eq('id', bid).eq('garden_id', gid).maybeSingle();
-  if (!b) {
-    return <main className="p-4"><p>Ye booking nahi mili.</p><Link href={`/g/${gid}/bookings`} className="underline">Wapas list par</Link></main>;
-  }
-  const { data: checklist } = await sb.from('function_checklist').select('id, label, done').eq('booking_id', bid).order('label');
-
   type MoneyRow = { total_amount: number; balance: number; payment_status: string; advance: number; balance_paid: number; discount: number; subtotal: number };
   let money = null as MoneyRow | null;
   let lines = [] as { item_name: string; unit_type: string; quantity: number; unit_rate: number; line_total: number }[];
@@ -36,20 +30,29 @@ export default async function BookingDetail({ params, searchParams }: {
   let payments: PaymentRow[] = [];
   const qty: Record<string, string> = {};
   const rates: Record<string, string> = {};
-  if (owner) {
-    const [m, l, it, g, pay] = await Promise.all([
-      sb.from('booking_money').select('*').eq('booking_id', bid).maybeSingle(),
-      sb.from('booking_lines').select('*').eq('booking_id', bid),
+  // Start independent reads together after the same garden membership/role check.
+  const [bookingRes, checklistRes, moneyView] = await Promise.all([
+    sb.from('bookings').select('*').eq('id', bid).eq('garden_id', gid).maybeSingle(),
+    sb.from('function_checklist').select('id, label, done').eq('booking_id', bid).eq('garden_id', gid).order('label'),
+    owner ? Promise.all([
+      sb.from('booking_money').select('*').eq('booking_id', bid).eq('garden_id', gid).maybeSingle(),
+      sb.from('booking_lines').select('*').eq('booking_id', bid).eq('garden_id', gid),
       sb.from('rate_items').select('id, name, unit_type, peak_rate, off_rate').eq('garden_id', gid).eq('active', true).order('sort_order'),
-      sb.from('gardens').select('name').eq('id', gid).single(),
+      getGardenName(gid),
       sb.from('booking_payments').select('id, receipt_no, paid_on, amount, mode, note, voided_at, created_at').eq('booking_id', bid).eq('garden_id', gid).order('created_at'),
-    ]);
+    ]) : null,
+  ]);
+  const b = bookingRes.data;
+  if (!b) return <main className="p-4"><p>Ye booking nahi mili.</p><Link href={`/g/${gid}/bookings`} className="underline">Wapas list par</Link></main>;
+  const checklist = checklistRes.data;
+  if (moneyView) {
+    const [m, l, it, gardenName, pay] = moneyView;
     // Ledger table (migrations/005) abhi database mein na ho to error aati hai: tab ledger khaali dikhti hai, baaki page chalta hai.
     payments = ((pay.error ? [] : pay.data) ?? []) as PaymentRow[];
     money = m.data as MoneyRow | null;
     lines = (l.data ?? []) as typeof lines;
     items = (it.data ?? []) as RateRow[];
-    garden = g.data as { name: string } | null;
+    garden = gardenName ? { name: gardenName } : null;
     for (const line of lines) {
       const match = items.find((i) => i.name === line.item_name);
       if (match) { qty[match.id] = String(line.quantity); rates[match.id] = String(line.unit_rate); }

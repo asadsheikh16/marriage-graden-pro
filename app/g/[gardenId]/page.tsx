@@ -1,7 +1,7 @@
 // Phase 1 (dashboard): data yahan se, screen DashboardView mein. Pending payment aur kamai sirf owner ke
 // case mein query hoti hain (staff ko paisa wali query hi nahi chalti). Growth % sirf asli pichle mahine
 // ke data par. Koi hardcoded number nahi.
-import { requireGarden } from '@/lib/auth';
+import { getGardenName, requireGarden } from '@/lib/auth';
 import { canSeeMoney } from '@/lib/roles';
 import { todayISO, monthRange, prettyDate } from '@/lib/format';
 import { DashboardView, type DashBooking } from '@/components/dashboard/DashboardView';
@@ -29,8 +29,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ gard
   const prev = monthRange(prevMonth(ym));
   const year = today.slice(0, 4);
 
-  const [gardenRes, todayRes, monthRes, prevRes, upcomingRes] = await Promise.all([
-    sb.from('gardens').select('name').eq('id', gid).single(),
+  // Owner-only money work runs in parallel with the first dashboard queries.
+  const ownerData = owner ? Promise.all([
+    sb.from('booking_money').select('balance, bookings!inner(status)')
+      .eq('garden_id', gid).eq('payment_status', 'pending').gt('balance', 0).eq('bookings.status', 'confirmed'),
+    sb.rpc('season_summary', { p_garden: gid, p_from: `${year}-01-01`, p_to: `${year}-12-31` }),
+  ]) : null;
+  const [gardenName, todayRes, monthRes, prevRes, upcomingRes, finances] = await Promise.all([
+    getGardenName(gid),
     sb.from('bookings').select('id, customer_name, slot, status, event_type, hold_until')
       .eq('garden_id', gid).eq('event_date', today).neq('status', 'cancelled').order('slot'),
     sb.from('bookings').select('id, guests')
@@ -40,6 +46,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ gard
     sb.from('bookings').select('id, customer_name, slot, status, event_type, event_date, hold_until')
       .eq('garden_id', gid).gt('event_date', today).neq('status', 'cancelled')
       .order('event_date', { ascending: true }).limit(3),
+    ownerData,
   ]);
 
   const monthRows = monthRes.data ?? [];
@@ -51,7 +58,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ gard
 
   const data: Parameters<typeof DashboardView>[0] = {
     gid,
-    gardenName: gardenRes.data?.name ?? '',
+    gardenName: gardenName ?? '',
     greeting: greetingFor(now),
     dateLabel: prettyDate(today),
     todays: (todayRes.data ?? []) as DashBooking[],
@@ -63,13 +70,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ gard
     owner,
   };
 
-  if (owner) {
-    // Paisa ka hisaab: sirf owner. RLS staff ko ye rows waise bhi nahi deta.
-    const [pend, season] = await Promise.all([
-      sb.from('booking_money').select('balance, bookings!inner(status)')
-        .eq('garden_id', gid).eq('payment_status', 'pending').gt('balance', 0).eq('bookings.status', 'confirmed'),
-      sb.rpc('season_summary', { p_garden: gid, p_from: `${year}-01-01`, p_to: `${year}-12-31` }),
-    ]);
+  if (finances) {
+    const [pend, season] = finances;
     const pendRows = pend.data ?? [];
     data.pendingTotal = pendRows.reduce((s, r) => s + Number(r.balance), 0);
     data.pendingCount = pendRows.length;

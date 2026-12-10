@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireGarden } from '@/lib/auth';
+import { getGardenName, requireGarden } from '@/lib/auth';
 import { canSeeMoney } from '@/lib/roles';
 import { parsePage, rangeFor, PAGE_SIZE } from '@/lib/pagination';
 import { todayISO, formatINR, SLOT_LABEL, EVENT_LABEL, prettyDate } from '@/lib/format';
@@ -62,7 +62,7 @@ export default async function BookingsPage({ params, searchParams }: {
     const mm = Array.isArray(r.booking_money) ? r.booking_money[0] : r.booking_money;
     return r.status !== 'cancelled' && mm && Number(mm.balance) > 0;
   });
-  const gardenName = needsName ? ((await sb.from('gardens').select('name').eq('id', gid).maybeSingle()).data?.name as string | undefined) ?? null : null;
+  const gardenName = needsName ? await getGardenName(gid) : null;
 
   const tabs = [
     { key: 'all', label: 'Sab' }, { key: 'upcoming', label: 'Aane wale' },
