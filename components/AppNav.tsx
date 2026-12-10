@@ -25,13 +25,16 @@ export function BottomNav({ gid }: { gid: string }) {
   ];
   return (
     <>
-      <Link
-        href={`${base}/bookings/new`}
-        className="rmg-btn rmg-btn-gold fixed bottom-20 right-4 z-30 rounded-full shadow-lift md:hidden"
-        aria-label="Naya booking"
-      >
-        <Plus size={18} aria-hidden="true" /> Naya booking
-      </Link>
+      {/* Form pages par floating "+ Naya booking" nahi (form ke content ko dhak leta tha) */}
+      {!pathname.startsWith(`${base}/bookings/`) && (
+        <Link
+          href={`${base}/bookings/new`}
+          className="rmg-btn rmg-btn-gold fixed bottom-20 right-4 z-30 rounded-full shadow-lift md:hidden"
+          aria-label="Naya booking"
+        >
+          <Plus size={18} aria-hidden="true" /> Naya booking
+        </Link>
+      )}
       <nav aria-label="Main menu" className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/50 bg-cream/95 backdrop-blur md:hidden"
         style={{ boxShadow: '0 -8px 24px -14px rgba(64,8,23,0.35)' }}>
         <ul className="mx-auto grid max-w-lg grid-cols-5">

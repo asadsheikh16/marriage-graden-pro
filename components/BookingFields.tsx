@@ -71,7 +71,7 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
       </fieldset>
 
       {owner && (
-        <fieldset className="space-y-3 rounded-lg border border-gold/60 bg-amber-50/40 p-4">
+        <fieldset className="scroll-mt-24 space-y-3 rounded-lg border border-gold/60 bg-amber-50/40 p-4">
           <legend className="px-1 font-semibold">Rate aur paisa (sirf owner)</legend>
           <p className="text-xs text-stone-600">
             {small

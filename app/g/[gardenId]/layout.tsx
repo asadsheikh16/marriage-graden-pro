@@ -8,6 +8,7 @@ import { requireGarden } from '@/lib/auth';
 import { canSeeMoney } from '@/lib/roles';
 import { signOut } from '@/app/login/actions';
 import { BottomNav, SideNav } from '@/components/AppNav';
+import { MobileTopBar } from '@/components/MobileTopBar';
 import { DEFAULT_BRAND_NAME } from '@/lib/brand';
 
 export default async function GardenLayout({ children, params }: { children: React.ReactNode; params: Promise<{ gardenId: string }> }) {
@@ -35,9 +36,8 @@ export default async function GardenLayout({ children, params }: { children: Rea
         </form>
       </aside>
 
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-20 border-b border-gold/50 bg-burgundy text-ivory md:hidden"
-        style={{ background: 'linear-gradient(135deg, #720F26 0%, #400817 100%)' }}>
+      {/* Mobile top bar — neeche scroll par chhup jata hai taaki heading na kate */}
+      <MobileTopBar>
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <Link href={`/g/${gid}`} className="rmg-title flex min-h-[44px] min-w-0 items-center truncate text-lg font-semibold" style={{ color: '#FFF5E6' }}>{name}</Link>
           <div className="flex shrink-0 items-center gap-2">
@@ -47,7 +47,7 @@ export default async function GardenLayout({ children, params }: { children: Rea
             </form>
           </div>
         </div>
-      </header>
+      </MobileTopBar>
 
       <div className="md:pl-64">
         <div className="mx-auto max-w-5xl pb-44 md:pb-12">{children}</div>
