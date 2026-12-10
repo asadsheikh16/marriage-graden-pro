@@ -110,3 +110,11 @@ export function calcBooking(input: MoneyInput): MoneyResult {
     status: total > 0 && received >= total ? 'paid' : 'pending',
   };
 }
+
+/**
+ * ₹0 wali booking chupchaap save na ho: owner ko ek baar confirm karna padta hai.
+ * (Karan aam taur par rate card me rate 0 hona ya quantity khaali chhod dena hota hai.)
+ */
+export function needsZeroConfirm(subtotal: number, alreadyConfirmed: boolean): boolean {
+  return round2(subtotal) === 0 && !alreadyConfirmed;
+}

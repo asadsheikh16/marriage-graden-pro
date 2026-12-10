@@ -159,7 +159,7 @@ export default async function BookingDetail({ params, searchParams }: {
           <h2 className="font-semibold">Edit karein</h2>
           <form action={saveBooking.bind(null, gid, bid)} className="space-y-4">
             <BookingFields v={v} owner={owner} items={items} qty={qty} rates={rates} />
-            <SubmitButton label="Changes save karein" className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
+            <SubmitButton label={sp.zero_ok === '1' ? 'Haan, ₹0 par save karein' : 'Changes save karein'} className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
           </form>
           <form action={cancelBooking.bind(null, gid, bid)}>
             <SubmitButton label="Booking cancel karein" pendingLabel="Cancel ho rahi hai..." className="w-full rounded-lg border border-red-300 p-3 text-red-700" />

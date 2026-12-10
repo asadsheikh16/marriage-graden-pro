@@ -10,19 +10,20 @@ import { requireGarden } from '@/lib/auth';
 import { canEditBooking } from '@/lib/roles';
 import { parseBookingForm, parseNumber } from '@/lib/form';
 import { findClash, DOUBLE_BOOKING_MESSAGE, type SlotBooking } from '@/lib/slots';
-import { calcBooking, resolveUnitRate, MoneyError, type RateItem, type RateLine } from '@/lib/money';
+import { calcBooking, resolveUnitRate, needsZeroConfirm, MoneyError, type RateItem, type RateLine } from '@/lib/money';
 import { friendlyDbError, safeDbErrorLog } from '@/lib/errors';
 
 type LineRow = RateLine & { rate_item_id: string };
 
 /** Galat hone par form wapas bhejo, values ke saath (URL mein), error message ke saath */
-function backWith(path: string, fd: FormData, error: string): never {
+function backWith(path: string, fd: FormData, error: string, extra: Record<string, string> = {}): never {
   const sp = new URLSearchParams();
   fd.forEach((value, key) => {
     // qty_/rate_ bhi wapas bhejte hain: warna error ke baad form ka rate/quantity data ud jata hai
     // aur discount akela reh jata hai (phir wahi "discount" wali galti aati hai).
     if (typeof value === 'string' && !key.startsWith('$ACTION')) sp.set(key, value);
   });
+  for (const [k, v] of Object.entries(extra)) sp.set(k, v);
   sp.set('error', error);
   redirect(`${path}?${sp.toString()}`);
 }
@@ -96,7 +97,13 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
     }
     try {
       // Pehle hisaab check: discount, overpay wagairah
-      calcBooking({ lines, discount, advance, balancePaid });
+      const calc = calcBooking({ lines, discount, advance, balancePaid });
+      // ₹0 wali booking chupchaap save na ho (aksar rate card me rate 0 ya quantity khaali).
+      if (needsZeroConfirm(calc.subtotal, String(fd.get('confirm_zero') ?? '') === '1')) {
+        return backWith(back, fd,
+          'Kul rakam ₹0 hai - rate ya quantity khaali hai, ya rate card me rate 0 hai. Phir bhi save karna hai to "Haan, ₹0 par save karein" dabayein.',
+          { zero_ok: '1' });
+      }
     } catch (e) {
       return backWith(back, fd, e instanceof MoneyError ? e.message : 'Hisaab galat hai');
     }

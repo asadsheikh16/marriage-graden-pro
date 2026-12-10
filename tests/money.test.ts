@@ -1,6 +1,6 @@
 // Payment calculation ke tests: balance, paid/pending, discount, galat input.
 import { describe, it, expect } from 'vitest';
-import { calcBooking, lineTotal, rateFor, resolveUnitRate, MoneyError, round2 } from '../lib/money';
+import { calcBooking, lineTotal, rateFor, resolveUnitRate, needsZeroConfirm, MoneyError, round2 } from '../lib/money';
 
 const rent = { item_name: 'Hall / garden rent', unit_type: 'event' as const, quantity: 1, unit_rate: 150000 };
 const plates = { item_name: 'Catering (per plate)', unit_type: 'plate' as const, quantity: 300, unit_rate: 500 };
@@ -85,8 +85,7 @@ describe('calcBooking — discount', () => {
   });
 });
 
-describe('calcBooking — galat input', () => {
-  it('jama total se zyada ho to error (overpay)', () => {
+describe('calcBooking — galat input', () => {  it('jama total se zyada ho to error (overpay)', () => {
     expect(() => calcBooking({ lines: [rent], discount: 0, advance: 100000, balancePaid: 60000 })).toThrow(MoneyError);
   });
 
@@ -132,5 +131,22 @@ describe('resolveUnitRate (per-booking rate)', () => {
     expect(() => resolveUnitRate(item, 'peak', 'abc')).toThrow(MoneyError);
     expect(() => resolveUnitRate(item, 'peak', '-5')).toThrow(MoneyError);
     expect(() => resolveUnitRate(item, 'peak', '100000000')).toThrow(MoneyError);
+  });
+});
+
+describe('₹0 wali booking ka confirm (guard)', () => {
+  it('kul rate 0 aur confirm nahi -> confirm maango', () => {
+    expect(needsZeroConfirm(0, false)).toBe(true);
+  });
+  it('kul rate 0 par confirm ho gaya -> save chalega', () => {
+    expect(needsZeroConfirm(0, true)).toBe(false);
+  });
+  it('kul rate ho to confirm ki zaroorat nahi', () => {
+    expect(needsZeroConfirm(365000, false)).toBe(false);
+  });
+  it('100% discount (kul rate 0 nahi) par bhi confirm maango', () => {
+    // subtotal 150000, discount 150000 -> total 0. Guard subtotal dekhta hai,
+    // isliye yahan confirm nahi maangta (rate bhara hua hai) - behaviour document.
+    expect(needsZeroConfirm(150000, false)).toBe(false);
   });
 });

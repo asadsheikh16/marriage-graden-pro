@@ -30,6 +30,8 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
   const defaultQty = (it: RateRow) => qty[it.id] ?? (autoFill ? (small ? '' : it.unit_type === 'plate' ? guests : '1') : '');
   return (
     <div className="space-y-4">
+      {/* ₹0 wali booking: pehle error, phir is hidden field ke saath dobara save = confirm */}
+      {val('zero_ok') === '1' && <input type="hidden" name="confirm_zero" value="1" />}
       <fieldset className="grid gap-3 md:grid-cols-2">
         <label className="space-y-1 text-sm">Customer ka naam *
           <input name="customer_name" required minLength={2} defaultValue={val('customer_name')} className="w-full rounded border p-3" />

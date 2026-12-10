@@ -30,7 +30,7 @@ export default async function NewBookingPage({ params, searchParams }: {
       <Flash error={sp.error} />
       <form action={saveBooking.bind(null, gid, null)} className="mt-4 space-y-4">
         <BookingFields v={sp} owner={owner} items={(items ?? []) as RateRow[]} qty={qty} autoFill guests={sp.guests ?? ''} />
-        <SubmitButton label="Booking save karein" className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
+        <SubmitButton label={sp.zero_ok === '1' ? 'Haan, ₹0 par save karein' : 'Booking save karein'} className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
       </form>
     </main>
   );
