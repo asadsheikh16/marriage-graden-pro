@@ -69,3 +69,32 @@ describe('payment server action', () => {
     expect(h.revalidatePath).not.toHaveBeenCalled();
   });
 });
+
+describe('booking server action — quantity/rakam ki hadd', () => {
+  it('absurd quantity par saaf message aur database tak baat nahi jaati', async () => {
+    const form = bookingForm();
+    form.set('qty_hall', '100000');
+    form.set('rate_hall', '230000');
+    await expect(saveBooking('test-garden', null, form)).rejects.toThrow('NEXT_REDIRECT:');
+    const dest = new URL(h.redirect.mock.calls[0][0], 'https://fixture.invalid');
+    expect(dest.searchParams.get('error')).toContain('bahut badi');
+    expect(dest.searchParams.get('error')).not.toContain('Kuch gadbad hui');
+    // qty_/rate_ wapas bheje gaye taaki owner sudhaar sake
+    expect(dest.searchParams.get('qty_hall')).toBe('100000');
+    expect(dest.searchParams.get('rate_hall')).toBe('230000');
+    expect(h.rpc.mock.calls.map(([name]) => name)).not.toContain('save_booking');
+  });
+
+  it('database numeric overflow (22003) par generic message nahi, saaf message', async () => {
+    h.rpc.mockImplementation(async (name: string) => name === 'season_of'
+      ? { data: 'off', error: null }
+      : { data: null, error: { code: '22003', message: 'numeric field overflow' } });
+    const form = bookingForm();
+    form.set('qty_hall', '1');
+    form.set('rate_hall', '100000');
+    await expect(saveBooking('test-garden', null, form)).rejects.toThrow('NEXT_REDIRECT:');
+    const dest = new URL(h.redirect.mock.calls[0][0], 'https://fixture.invalid');
+    expect(dest.searchParams.get('error')).toContain('bahut badi');
+    expect(dest.searchParams.get('error')).not.toContain('Kuch gadbad hui');
+  });
+});

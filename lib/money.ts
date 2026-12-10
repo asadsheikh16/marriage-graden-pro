@@ -52,6 +52,43 @@ export function lineTotal(line: RateLine): number {
   return round2(line.quantity * line.unit_rate);
 }
 
+/**
+ * Aqal ki hadd. Isse badi quantity ya rakam aam taur par galti hoti hai - sabse aam galti:
+ * rate quantity wale dabbe me likh dena (jaise 100000 x ₹2,30,000).
+ * Database ki asli hadd: booking_lines.line_total numeric(12,2) = ₹9,99,99,999.99, aur
+ * usse paar jaate hi database error deta hai jise owner ko samajh nahi aata.
+ */
+export const MAX_LINE_QTY = 20_000;          // ek line me itni quantity: garden booking me kabhi nahi
+export const MAX_BOOKING_AMOUNT = 99_99_99_999; // ₹99,99,99,999 (~100 crore) - isse badi rakam galti hai
+
+/** Indian style number (1,00,000) - message padhne me saaf lage. */
+function inrNumber(n: number): string {
+  return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n);
+}
+
+/**
+ * Ek line ki quantity/rakam itni badi hai ki save hi nahi ho sakti: saaf Hinglish message ke saath roko.
+ * (Warna database numeric overflow deta hai aur screen par generic "Kuch gadbad hui" aata hai.)
+ */
+export function checkLineLimits(line: RateLine): void {
+  if (!Number.isFinite(line.quantity) || line.quantity < 0) {
+    throw new MoneyError(`${line.item_name} ki quantity sahi nahi hai`);
+  }
+  if (line.quantity > MAX_LINE_QTY) {
+    throw new MoneyError(
+      `${line.item_name}: quantity ${inrNumber(line.quantity)} bahut badi hai (ek line me ${inrNumber(MAX_LINE_QTY)} se zyada nahi). ` +
+      'Pehla dabba quantity (kitne) ke liye hai, doosra rate (₹) ke liye - dono check karein.',
+    );
+  }
+  const total = lineTotal(line);
+  if (!Number.isFinite(total) || total > MAX_BOOKING_AMOUNT) {
+    throw new MoneyError(
+      `${line.item_name}: ${inrNumber(line.quantity)} x ₹${inrNumber(line.unit_rate)} = ₹${inrNumber(total)} - itni badi rakam save nahi ho sakti. ` +
+      'Shayad rate quantity wale dabbe me likh gaya hai: pehla dabba quantity, doosra rate (₹).',
+    );
+  }
+}
+
 /** Season ke hisaab se item ka rate: peak ho to peak_rate, warna off_rate */
 export function rateFor(item: RateItem, season: Season): number {
   return season === 'peak' ? item.peak_rate : item.off_rate;
@@ -87,7 +124,13 @@ export function calcBooking(input: MoneyInput): MoneyResult {
       throw new MoneyError('Paise 0 ya usse zyada hone chahiye');
     }
   }
+  for (const l of lines) checkLineLimits(l);
   const subtotal = round2(lines.reduce((sum, l) => sum + lineTotal(l), 0));
+  if (subtotal > MAX_BOOKING_AMOUNT) {
+    throw new MoneyError(
+      `Kul rakam ₹${inrNumber(subtotal)} bahut badi hai. Quantity aur rate dono check karein: pehla dabba quantity, doosra rate (₹).`,
+    );
+  }
   if (discount > subtotal) {
     // subtotal 0 ka matlab: koi rate/quantity line nahi bani (ya sab rate 0 hai).
     // Tab "discount total se zyada" kehna galat lagta hai - asli baat saaf batao.

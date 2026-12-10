@@ -74,3 +74,8 @@ Node 20 use karein (Vercel > Settings > General > Node.js Version = 20.x).
 (10 digit, ya 91 se shuru). Booking mein phone check karke fir se save karein.
 Bonus 2: Supabase project "paused" dikhe: Pro plan par ye nahi hona chahiye. Free plan par ho to Pro par upgrade karein
 aur project Restore karein (dashboard par button).
+
+**16. "quantity 1,00,000 bahut badi hai" ya "itni badi rakam save nahi ho sakti" aata hai.**
+Kyon: "Rate aur paisa" mein do dabbe hain - pehla **Qty** (kitne), doosra **Rate (₹)** (ek ka rate).
+Rate wali rakam pehle dabbe mein likhne se quantity lakhon ho jati hai, aur hisaab database ki hadd se bada ho jata hai.
+Fix: pehle dabbe mein sirf ginti (jaise 300 plate, 1 hall), doosre dabbe mein rate. Rate khaali chhodein to season ka rate apne aap lagta hai.

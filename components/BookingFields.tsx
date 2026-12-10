@@ -74,18 +74,25 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
         <fieldset className="scroll-mt-24 space-y-3 rounded-lg border border-gold/60 bg-amber-50/40 p-4">
           <legend className="px-1 font-semibold">Rate aur paisa (sirf owner)</legend>
           <p className="text-xs text-stone-600">
+            Do dabbe: pehla <b>Qty</b> (kitne), doosra <b>Rate (₹)</b> (ek ka rate). Paisa Qty wale dabbe me nahi likhna.{' '}
             {small
               ? 'Tilak, engagement, birthday, other: sab khaali se shuru. Sirf chahiye wali cheez ki quantity bharein. Khaali quantity = line nahi.'
               : 'Khaali quantity = line nahi. Jo cheez nahi chahiye uski quantity khaali kar dein.'}
             {' '}Rate khaali chhodo to season ka rate apne aap lagta hai; apna rate likhna ho to bharo.
           </p>
-          <div key={small ? 'small' : 'big'} className="space-y-3">
+          <div key={small ? 'small' : 'big'} className="space-y-2">
+            {/* Column ke naam: dono dabbe ek jaise lagte hain, isliye upar Qty aur Rate likha hai. */}
+            <div aria-hidden="true" className="flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+              <span className="min-w-0 flex-1">Samaan</span>
+              <span className="w-20 text-center">Qty</span>
+              <span className="w-24 text-center">Rate (₹)</span>
+            </div>
             {items.map((it) => (
-              <div key={it.id} className="flex items-center justify-between gap-2 text-sm">
+              <div key={it.id} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1">{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
                 <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={defaultQty(it)} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
                   className="w-20 rounded border p-2 text-right" />
-                <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} placeholder="auto rate" aria-label={`${it.name} rate`}
+                <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} placeholder="auto" aria-label={`${it.name} rate (₹)`}
                   className="w-24 rounded border p-2 text-right" />
               </div>
             ))}

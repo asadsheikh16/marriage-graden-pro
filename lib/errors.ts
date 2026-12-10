@@ -23,6 +23,11 @@ export function friendlyDbError(err: DbErrorLike | null | undefined): string {
   if (err.code === '23514') {
     return 'Paise ka hisaab galat hai (discount ya jama total se zyada hai). Check karke phir save karein.';
   }
+  // 22003 = numeric out of range: quantity x rate itni badi ki database ki hadd paar.
+  // (Form pehle hi rok deta hai; ye database se aane wale case ke liye hai.)
+  if (err.code === '22003') {
+    return 'Quantity ya rate bahut badi hai - rakam database ki hadd se zyada ho gayi. Pehla dabba quantity (kitne), doosra rate (₹) - dono check karein.';
+  }
   // 42501 = permission / RLS. Staff ne owner wala kaam kiya.
   if (err.code === '42501') {
     return 'Aapko ye kaam karne ki permission nahi hai. Owner se poochhiye.';

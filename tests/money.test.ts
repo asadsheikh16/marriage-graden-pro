@@ -150,3 +150,41 @@ describe('₹0 wali booking ka confirm (guard)', () => {
     expect(needsZeroConfirm(150000, false)).toBe(false);
   });
 });
+
+describe('quantity/rakam ki hadd (rate qty wale dabbe me likh jaye to)', () => {
+  const money = { discount: 0, advance: 0, balancePaid: 0 };
+  const catchMsg = (fn: () => unknown) => { try { fn(); } catch (e) { return (e as Error).message; } return ''; };
+
+  it('rate quantity ke dabbe me likha ho (100000 x auto rate) to saaf message, generic nahi', () => {
+    // Live galti: "Rate aur paisa" me rate wali rakam pehle (quantity) dabbe me chali gayi
+    const msg = catchMsg(() => calcBooking({ lines: [{ ...rent, quantity: 100000, unit_rate: 230000 }], ...money }));
+    expect(msg).toContain('bahut badi');
+    expect(msg).toContain('Pehla dabba quantity');
+    expect(msg).not.toContain('Kuch gadbad hui');
+  });
+
+  it('quantity akeli badi ho (rate theek) to quantity wala message', () => {
+    const msg = catchMsg(() => calcBooking({ lines: [{ ...plates, quantity: 100001, unit_rate: 500 }], ...money }));
+    expect(msg).toContain('quantity 1,00,001 bahut badi hai');
+  });
+
+  it('quantity theek par rakam DB hadd se badi ho to rakam wala message', () => {
+    const msg = catchMsg(() => calcBooking({ lines: [{ ...rent, quantity: 15000, unit_rate: 230000 }], ...money }));
+    expect(msg).toContain('save nahi ho sakti');
+    expect(msg).toContain('rate quantity wale dabbe me');
+  });
+
+  it('har line hadd me ho par jod DB hadd se badi ho to kul rakam wala message', () => {
+    const big = { ...rent, quantity: 5000, unit_rate: 120000 }; // 6 crore per line, 12 crore jod
+    const msg = catchMsg(() => calcBooking({ lines: [big, big], ...money }));
+    expect(msg).toContain('Kul rakam');
+  });
+
+  it('aam booking par koi rok nahi (300 plate x 500, hall 1 x 2,30,000)', () => {
+    expect(() => calcBooking({ lines: [rent, plates], ...money })).not.toThrow();
+  });
+
+  it('hadd ke andar ki badi booking bhi chalti hai (5000 plate x 1500 = 75 lakh)', () => {
+    expect(() => calcBooking({ lines: [{ ...plates, quantity: 5000, unit_rate: 1500 }], ...money })).not.toThrow();
+  });
+});
