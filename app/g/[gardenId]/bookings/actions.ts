@@ -95,17 +95,18 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
     if (Number.isNaN(discount)) {
       return backWith(back, fd, 'Paise ki rakam sahi likhein (sirf number)');
     }
+    let subtotal: number;
     try {
-      // Pehle hisaab check: discount, overpay wagairah
-      const calc = calcBooking({ lines, discount, advance, balancePaid });
-      // ₹0 wali booking chupchaap save na ho (aksar rate card me rate 0 ya quantity khaali).
-      if (needsZeroConfirm(calc.subtotal, String(fd.get('confirm_zero') ?? '') === '1')) {
-        return backWith(back, fd,
-          'Kul rakam ₹0 hai - rate ya quantity khaali hai, ya rate card me rate 0 hai. Phir bhi save karna hai to "Haan, ₹0 par save karein" dabayein.',
-          { zero_ok: '1' });
-      }
+      // Pehle hisaab check: discount, overpay wagairah.
+      subtotal = calcBooking({ lines, discount, advance, balancePaid }).subtotal;
     } catch (e) {
       return backWith(back, fd, e instanceof MoneyError ? e.message : 'Hisaab galat hai');
+    }
+    // Next redirect throws. Keep the confirmation redirect outside the calculation catch.
+    if (needsZeroConfirm(subtotal, String(fd.get('confirm_zero') ?? '') === '1')) {
+      return backWith(back, fd,
+        'Kul rakam ₹0 hai - rate ya quantity khaali hai, ya rate card me rate 0 hai. Phir bhi save karna hai to "Haan, ₹0 par save karein" dabayein.',
+        { zero_ok: '1' });
     }
     money = { discount, advance, balance_paid: balancePaid };
   }

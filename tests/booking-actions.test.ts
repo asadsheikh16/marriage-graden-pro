@@ -1,0 +1,71 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveBooking } from '../app/g/[gardenId]/bookings/actions';
+import { addPayment } from '../app/g/[gardenId]/bookings/[bookingId]/payment-actions';
+
+const h = vi.hoisted(() => ({
+  requireGarden: vi.fn(), rpc: vi.fn(), revalidatePath: vi.fn(),
+  redirect: vi.fn((path: string): never => { throw new Error(`NEXT_REDIRECT:${path}`); }),
+}));
+vi.mock('next/navigation', () => ({ redirect: h.redirect }));
+vi.mock('next/cache', () => ({ revalidatePath: h.revalidatePath }));
+vi.mock('@/lib/auth', () => ({ requireGarden: h.requireGarden }));
+
+const path = '/g/test-garden/bookings/test-booking';
+const bookingForm = () => {
+  const form = new FormData();
+  for (const [key, val] of Object.entries({ customer_name: 'Test Customer', phone: '9000000002', event_type: 'engagement', event_date: '2027-03-16', slot: 'din', status: 'hold', qty_hall: '', rate_hall: '' })) form.set(key, val);
+  return form;
+};
+const paymentForm = () => {
+  const form = new FormData();
+  for (const [key, val] of Object.entries({ amount: '50000', mode: 'cash', paid_on: '2026-12-10' })) form.set(key, val);
+  return form;
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  const query = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+    order: vi.fn().mockResolvedValue({ data: [{ id: 'hall', name: 'Hall', unit_type: 'event', peak_rate: 0, off_rate: 0 }] }),
+    maybeSingle: vi.fn().mockResolvedValue({ data: { balance: 215000 } }),
+  };
+  h.requireGarden.mockResolvedValue({ role: 'owner', sb: { from: () => query, rpc: h.rpc } });
+  h.rpc.mockImplementation(async (name: string) => ({ data: name === 'season_of' ? 'off' : 'test-booking', error: null }));
+});
+
+describe('booking server action', () => {
+  it('redirects to the zero confirmation with inputs intact and no database save', async () => {
+    await expect(saveBooking('test-garden', null, bookingForm())).rejects.toThrow('NEXT_REDIRECT:');
+    const dest = new URL(h.redirect.mock.calls[0][0], 'https://fixture.invalid');
+    expect(dest.searchParams.get('error')).toContain('Kul rakam ₹0 hai');
+    expect(dest.searchParams.get('zero_ok')).toBe('1');
+    expect(dest.searchParams.get('customer_name')).toBe('Test Customer');
+    expect(dest.searchParams.get('rate_hall')).toBe('');
+    expect(h.rpc.mock.calls.map(([name]) => name)).toEqual(['season_of']);
+    expect(h.redirect).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves a zero booking only after confirmation', async () => {
+    const form = bookingForm();
+    form.set('confirm_zero', '1');
+    await expect(saveBooking('test-garden', null, form)).rejects.toThrow(`NEXT_REDIRECT:${path}?saved=1`);
+    expect(h.rpc).toHaveBeenCalledWith('save_booking', expect.objectContaining({ p_lines: [], p_money: { discount: 0, advance: 0, balance_paid: 0 } }));
+  });
+});
+
+describe('payment server action', () => {
+  it('invalidates the booking route after the payment saves and before redirect', async () => {
+    await expect(addPayment('test-garden', 'test-booking', paymentForm())).rejects.toThrow(`NEXT_REDIRECT:${path}?saved=1#ledger`);
+    expect(h.rpc).toHaveBeenCalledWith('add_payment', expect.objectContaining({ p_amount: 50000 }));
+    expect(h.revalidatePath).toHaveBeenCalledWith(path);
+    expect(h.rpc.mock.invocationCallOrder[0]).toBeLessThan(h.revalidatePath.mock.invocationCallOrder[0]);
+    expect(h.revalidatePath.mock.invocationCallOrder[0]).toBeLessThan(h.redirect.mock.invocationCallOrder[0]);
+  });
+
+  it('does not invalidate on a rejected payment', async () => {
+    const form = paymentForm();
+    form.set('amount', '500000');
+    await expect(addPayment('test-garden', 'test-booking', form)).rejects.toThrow('NEXT_REDIRECT:');
+    expect(h.rpc).not.toHaveBeenCalled();
+    expect(h.revalidatePath).not.toHaveBeenCalled();
+  });
+});

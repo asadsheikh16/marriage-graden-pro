@@ -2,6 +2,7 @@
 
 // Payment ledger actions — payment likhna aur galat payment void karna. DONO sirf owner.
 // Asli rokthaam database mein hai (migrations/005: add_payment / void_payment, owner-only, overpay block).
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireGarden } from '@/lib/auth';
 import { canSeeMoney } from '@/lib/roles';
@@ -27,6 +28,8 @@ export async function addPayment(gardenId: string, bookingId: string, fd: FormDa
     p_paid_on: parsed.value.paid_on, p_note: parsed.value.note,
   });
   if (error) return fail(paymentErrorMessage(error) ?? friendlyDbError(error));
+  // Drop the cached booking view before redirecting back to updated totals.
+  revalidatePath(back);
   redirect(`${back}?saved=1#ledger`);
 }
 
