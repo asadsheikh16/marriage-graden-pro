@@ -69,6 +69,7 @@ export default async function BookingDetail({ params, searchParams }: {
   const received = money ? Number(money.advance) + Number(money.balance_paid) : 0;
   const discountAmt = money ? Number(money.discount) || 0 : 0;
   const subtotalAmt = money ? Number(money.subtotal) || 0 : 0;
+  const pdfBase = `/g/${gid}/bookings/${bid}/pdf`;
   const receiptLink = owner && money && garden
     ? waLink(b.phone, receiptText({ gardenName: garden.name, customerName: b.customer_name, eventType: b.event_type, eventDate: b.event_date, slot: b.slot, total: Number(money.total_amount), received, balance: Number(money.balance), subtotal: subtotalAmt, discount: discountAmt }))
     : null;
@@ -115,6 +116,7 @@ export default async function BookingDetail({ params, searchParams }: {
             </div>
           )}
           <div className="col-span-2 flex flex-wrap gap-2 pt-2">
+            <a href={pdfBase} download className="inline-flex min-h-[44px] items-center rounded border px-3 font-semibold">Booking bill PDF</a>
             {receiptLink && <a href={receiptLink} className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</a>}
             {reminderLink && <a href={reminderLink} className="rounded border px-3 py-2">2 din pehle reminder</a>}
             {dueLinkHinglish && <a href={dueLinkHinglish} className="rounded bg-amber-500 px-3 py-2 font-semibold text-white">Baaki rakam reminder</a>}
@@ -137,7 +139,7 @@ export default async function BookingDetail({ params, searchParams }: {
             total: Number(money!.total_amount), received: running, balance: e.balanceAfter,
           }));
         }
-        return <PaymentLedger ledger={ledger} balance={Number(money.balance)} today={todayISO()} canAdd links={links}
+        return <PaymentLedger ledger={ledger} balance={Number(money.balance)} today={todayISO()} canAdd links={links} pdfBase={pdfBase}
           addAction={addPayment.bind(null, gid, bid)} voidAction={voidPayment.bind(null, gid, bid)} />;
       })()}
 

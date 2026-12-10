@@ -6,8 +6,9 @@ import { SubmitButton } from './SubmitButton';
 
 export interface LedgerLinks { [paymentId: string]: string | null }
 
-export function PaymentLedger({ ledger, balance, today, canAdd, links, addAction, voidAction }: {
+export function PaymentLedger({ ledger, balance, today, canAdd, links, pdfBase, addAction, voidAction }: {
   ledger: Ledger; balance: number; today: string; canAdd: boolean; links: LedgerLinks;
+  pdfBase?: string;
   addAction: (fd: FormData) => Promise<void>;
   voidAction: (paymentId: string) => Promise<void>;
 }) {
@@ -26,7 +27,7 @@ export function PaymentLedger({ ledger, balance, today, canAdd, links, addAction
           if (e.kind === 'old') return <li key={i} className="flex justify-between py-2"><span>Pehle ka jama (ledger se pehle)</span><span><b>{formatINR(e.amount)}</b> · baaki {formatINR(e.balanceAfter)}</span></li>;
           if (e.kind === 'voided') {
             const p = e.payment;
-            return <li key={p.id} className="py-2 text-stone-500 line-through">{receiptNumberLabel(p.receipt_no)} · {prettyDate(p.paid_on)} · {MODE_LABEL[p.mode] ?? p.mode} · {formatINR(Number(p.amount))} (hata di gayi)</li>;
+            return <li key={p.id} className="space-y-1 py-2 text-stone-500"><p className="line-through">{receiptNumberLabel(p.receipt_no)} · {prettyDate(p.paid_on)} · {MODE_LABEL[p.mode] ?? p.mode} · {formatINR(Number(p.amount))} (hata di gayi)</p>{pdfBase && <a className="inline-flex min-h-[44px] items-center rounded border px-3" href={`${pdfBase}?payment=${encodeURIComponent(p.id)}`} download>Void receipt PDF</a>}</li>;
           }
           const p = e.payment, link = links[p.id];
           return (
@@ -37,6 +38,7 @@ export function PaymentLedger({ ledger, balance, today, canAdd, links, addAction
               </div>
               {p.note && <p className="text-stone-600">{p.note}</p>}
               <div className="flex flex-wrap gap-2">
+                {pdfBase && <a className="inline-flex min-h-[44px] items-center rounded border px-3 font-medium" href={`${pdfBase}?payment=${encodeURIComponent(p.id)}`} download>Receipt PDF</a>}
                 {link && <a href={link} className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</a>}
                 {canAdd && (
                   <form action={voidAction.bind(null, p.id)}>

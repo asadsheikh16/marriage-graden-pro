@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  serverExternalPackages: ['pdfkit'],
+  outputFileTracingIncludes: { '/g/*/bookings/*/pdf': ['./node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-{latin,devanagari}-{400,700}-normal.woff'] },
   // Vercel ka response header chhupa do (chhota surface, koi downside nahi)
   poweredByHeader: false,
   images: {

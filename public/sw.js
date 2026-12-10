@@ -25,6 +25,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // Private financial downloads must never enter the offline page cache.
+  if (/^\/g\/[^/]+\/bookings\/[^/]+\/pdf\/?$/.test(url.pathname)) return;
 
   // _next/static: hashed immutable files, cache-first theek hai
   if (url.pathname.startsWith('/_next/static/')) {
