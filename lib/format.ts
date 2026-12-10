@@ -19,6 +19,11 @@ export function formatINR(n: number): string {
   return '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(n);
 }
 
+/** Human-readable label only. Routes, lookups and access checks still use the complete UUID. */
+export function bookingReference(id: string): string {
+  return `B-${id.slice(0, 8).toUpperCase()}`;
+}
+
 /** Aaj ki date IST mein, YYYY-MM-DD */
 export function todayISO(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {

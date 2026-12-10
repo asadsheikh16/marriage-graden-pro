@@ -29,3 +29,8 @@ it('paginates long lists and names', async () => {
   expect(num).toBeGreaterThan(2);
   expect(num).toBeLessThan(8);
 });
+
+it('formats the same display-only reference for the app and PDF', async () => {
+  const { bookingReference } = await import('../lib/format');
+  expect(bookingReference(fixture.booking.id)).toBe('B-C1FBE51B');
+});

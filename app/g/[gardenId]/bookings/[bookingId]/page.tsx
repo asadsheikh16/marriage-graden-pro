@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getGardenName, requireGarden } from '@/lib/auth';
 import { canEditBooking, canSeeMoney } from '@/lib/roles';
-import { formatINR, prettyDate, todayISO, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
+import { bookingReference, formatINR, prettyDate, todayISO, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
 import { receiptText, reminderText, waLink, dueReminderLink } from '@/lib/whatsapp';
 import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Flash } from '@/components/Flash';
@@ -91,6 +91,7 @@ export default async function BookingDetail({ params, searchParams }: {
       <Link href={`/g/${gid}/bookings`} className="text-sm underline">‹ Bookings</Link>
       <header>
         <h1 className="text-xl font-bold text-navy">{b.customer_name}</h1>
+        <p className="text-xs font-medium text-stone-600">Booking ref: {bookingReference(b.id)}</p>
         <p className="text-sm text-stone-600">
           {prettyDate(b.event_date)} · {SLOT_LABEL[b.slot]} · {EVENT_LABEL[b.event_type]} · {b.phone}
           {b.status === 'hold' && holdState(b.status, b.hold_until) === 'expired'

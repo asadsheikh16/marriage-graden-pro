@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getGardenName, requireGarden } from '@/lib/auth';
 import { canSeeMoney } from '@/lib/roles';
 import { parsePage, rangeFor, PAGE_SIZE } from '@/lib/pagination';
-import { todayISO, formatINR, SLOT_LABEL, EVENT_LABEL, prettyDate } from '@/lib/format';
+import { bookingReference, todayISO, formatINR, SLOT_LABEL, EVENT_LABEL, prettyDate } from '@/lib/format';
 import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Pager } from '@/components/Pager';
 import { dueReminderLink } from '@/lib/whatsapp';
@@ -102,7 +102,7 @@ export default async function BookingsPage({ params, searchParams }: {
             <li key={b.id}>
               <Link href={`/g/${gid}/bookings/${b.id}`} className="block p-3">
                 <div className="flex justify-between gap-2">
-                  <span className="font-semibold">{b.customer_name}</span>
+                  <span className="font-semibold">{b.customer_name} <span className="text-xs font-normal text-stone-600">({bookingReference(b.id)})</span></span>
                   <span className="text-xs text-stone-500">{prettyDate(b.event_date)}</span>
                 </div>
                 <div className="text-xs text-stone-600">

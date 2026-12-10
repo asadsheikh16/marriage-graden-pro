@@ -3,7 +3,7 @@
 import PDFDocument from 'pdfkit';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EVENT_LABEL, SLOT_LABEL, formatINR, prettyDate } from './format';
+import { EVENT_LABEL, SLOT_LABEL, bookingReference, formatINR, prettyDate } from './format';
 import { buildLedger, MODE_LABEL, receiptNumberLabel, type PaymentRow } from './payments';
 
 type Amount = number | string;
@@ -118,14 +118,14 @@ export async function renderReceiptPdf(data: ReceiptData, paymentId?: string): P
     meta('Jama ki tareekh', prettyDate(p.paid_on));
     meta('Kaise mila', MODE_LABEL[p.mode] ?? p.mode);
     if (detail.kind === 'voided') meta('Status', 'Hata di gayi (void). Jama mein shamil nahi.');
-    meta('Booking ID', b.id);
+    meta('Booking ref', bookingReference(b.id));
     meta('Customer', b.customer_name);
     meta('Function', `${EVENT_LABEL[b.event_type] ?? b.event_type} | ${prettyDate(b.event_date)}`);
     y += 16; ensure(62); rule(y - 12, gold);
     sum(detail.kind === 'voided' ? 'Hatai gayi rakam' : 'Mili rakam', moneyText(p.amount), true);
     if (detail.kind === 'payment') sum('Is payment ke baad baaki', moneyText(detail.balanceAfter), true);
   } else {
-    meta('Booking ID', b.id);
+    meta('Booking ref', bookingReference(b.id));
     meta('Customer', b.customer_name);
     meta('Phone', b.phone);
     meta('Function', EVENT_LABEL[b.event_type] ?? b.event_type);
