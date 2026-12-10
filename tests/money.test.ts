@@ -63,6 +63,26 @@ describe('calcBooking — discount', () => {
   it('discount 0 ya subtotal ke barabar allowed hai', () => {
     expect(() => calcBooking({ lines: [rent], discount: 150000, advance: 0, balancePaid: 0 })).not.toThrow();
   });
+
+  it('kul rate 0 ho to message saaf: pehle rate/quantity bharein', () => {
+    // Misal: form me sirf discount bhara, koi quantity/rate line nahi bani
+    let msg = '';
+    try { calcBooking({ lines: [], discount: 5000, advance: 0, balancePaid: 0 }); } catch (e) { msg = (e as Error).message; }
+    expect(msg).toContain('rate aur quantity bharein');
+    expect(msg).not.toContain('Discount kul rate se zyada');
+  });
+
+  it('rate 0 wali lines bhi kul rate 0: wahi saaf message', () => {
+    let msg = '';
+    try { calcBooking({ lines: [{ ...rent, unit_rate: 0 }], discount: 5000, advance: 0, balancePaid: 0 }); } catch (e) { msg = (e as Error).message; }
+    expect(msg).toContain('rate aur quantity bharein');
+  });
+
+  it('kul rate ho to purana saaf message: discount kul rate se zyada', () => {
+    let msg = '';
+    try { calcBooking({ lines: [rent], discount: 150001, advance: 0, balancePaid: 0 }); } catch (e) { msg = (e as Error).message; }
+    expect(msg).toContain('Discount kul rate se zyada nahi ho sakta');
+  });
 });
 
 describe('calcBooking — galat input', () => {

@@ -67,8 +67,10 @@ export default async function BookingDetail({ params, searchParams }: {
   const hasError = Boolean(sp.error);
   const cancelled = b.status === 'cancelled';
   const received = money ? Number(money.advance) + Number(money.balance_paid) : 0;
+  const discountAmt = money ? Number(money.discount) || 0 : 0;
+  const subtotalAmt = money ? Number(money.subtotal) || 0 : 0;
   const receiptLink = owner && money && garden
-    ? waLink(b.phone, receiptText({ gardenName: garden.name, customerName: b.customer_name, eventType: b.event_type, eventDate: b.event_date, slot: b.slot, total: Number(money.total_amount), received, balance: Number(money.balance) }))
+    ? waLink(b.phone, receiptText({ gardenName: garden.name, customerName: b.customer_name, eventType: b.event_type, eventDate: b.event_date, slot: b.slot, total: Number(money.total_amount), received, balance: Number(money.balance), subtotal: subtotalAmt, discount: discountAmt }))
     : null;
   const reminderLink = owner && money && garden
     ? waLink(b.phone, reminderText({ gardenName: garden.name, customerName: b.customer_name, eventDate: b.event_date, slot: b.slot, balance: Number(money.balance) }))
@@ -98,6 +100,8 @@ export default async function BookingDetail({ params, searchParams }: {
 
       {owner && money && (
         <section className="grid grid-cols-2 gap-3 rounded-lg border bg-white p-4 text-sm">
+          <div><p className="text-stone-500">Kul rate (bina discount)</p><p className="font-semibold">{formatINR(subtotalAmt)}</p></div>
+          <div><p className="text-stone-500">Discount</p><p className={`font-semibold ${discountAmt > 0 ? 'text-green-700' : 'text-stone-500'}`}>{discountAmt > 0 ? `- ${formatINR(discountAmt)}` : '—'}</p></div>
           <div><p className="text-stone-500">Kul rakam</p><p className="font-semibold">{formatINR(Number(money.total_amount))}</p></div>
           <div><p className="text-stone-500">Kul jama</p><p className="font-semibold">{formatINR(received)}</p></div>
           <div><p className="text-stone-500">Baaki</p><p className="font-semibold">{formatINR(Number(money.balance))}</p></div>

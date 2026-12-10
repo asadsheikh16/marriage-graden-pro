@@ -19,7 +19,9 @@ type LineRow = RateLine & { rate_item_id: string };
 function backWith(path: string, fd: FormData, error: string): never {
   const sp = new URLSearchParams();
   fd.forEach((value, key) => {
-    if (typeof value === 'string' && !key.startsWith('qty_') && !key.startsWith('rate_') && !key.startsWith('$ACTION')) sp.set(key, value);
+    // qty_/rate_ bhi wapas bhejte hain: warna error ke baad form ka rate/quantity data ud jata hai
+    // aur discount akela reh jata hai (phir wahi "discount" wali galti aati hai).
+    if (typeof value === 'string' && !key.startsWith('$ACTION')) sp.set(key, value);
   });
   sp.set('error', error);
   redirect(`${path}?${sp.toString()}`);

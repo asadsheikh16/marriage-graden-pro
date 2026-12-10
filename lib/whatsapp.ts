@@ -27,16 +27,21 @@ export interface ReceiptInput {
   total: number;
   received: number;
   balance: number;
+  subtotal?: number;     // discount se pehle ka kul rate (dikhane ke liye)
+  discount?: number;     // diya gaya discount (0 ya khaali = line nahi)
 }
 
 /** Advance receipt (Hinglish). Amount, date, slot sab saaf likhe hote hain. */
 export function receiptText(i: ReceiptInput): string {
+  const discount = i.discount ?? 0;
   return [
     `Namaste ${i.customerName} ji,`,
     `${i.gardenName} ki taraf se booking receipt:`,
     `Event: ${EVENT_LABEL[i.eventType] ?? i.eventType}`,
     `Date: ${prettyDate(i.eventDate)}`,
     `Slot: ${SLOT_LABEL[i.slot] ?? i.slot}`,
+    ...(i.subtotal !== undefined ? [`Kul rate: ${formatINR(i.subtotal)}`] : []),
+    ...(discount > 0 ? [`Discount: - ${formatINR(discount)}`] : []),
     `Kul rakam: ${formatINR(i.total)}`,
     `Abhi tak mila: ${formatINR(i.received)}`,
     `Baaki balance: ${formatINR(i.balance)}`,

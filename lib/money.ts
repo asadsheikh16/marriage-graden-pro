@@ -89,7 +89,11 @@ export function calcBooking(input: MoneyInput): MoneyResult {
   }
   const subtotal = round2(lines.reduce((sum, l) => sum + lineTotal(l), 0));
   if (discount > subtotal) {
-    throw new MoneyError('Discount total se zyada nahi ho sakta');
+    // subtotal 0 ka matlab: koi rate/quantity line nahi bani (ya sab rate 0 hai).
+    // Tab "discount total se zyada" kehna galat lagta hai - asli baat saaf batao.
+    throw new MoneyError(subtotal === 0
+      ? 'Discount lagane se pehle rate aur quantity bharein - abhi kul rakam ₹0 hai'
+      : 'Discount kul rate se zyada nahi ho sakta');
   }
   const total = round2(subtotal - discount);
   const received = round2(advance + balancePaid);

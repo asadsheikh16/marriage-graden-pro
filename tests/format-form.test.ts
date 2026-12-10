@@ -72,6 +72,25 @@ describe('WhatsApp link aur receipt', () => {
     expect(t).toContain('₹2,50,000');
     expect(t).toContain('Test Garden');
   });
+
+  it('receipt mein discount aur kul rate ki line aati hai', () => {
+    const t = receiptText({
+      gardenName: 'Test Garden', customerName: 'Ravi', eventType: 'shaadi', eventDate: '2027-01-10',
+      slot: 'din', total: 360000, received: 50000, balance: 310000, subtotal: 365000, discount: 5000,
+    });
+    expect(t).toContain('Kul rate: ₹3,65,000');
+    expect(t).toContain('Discount: - ₹5,000');
+    expect(t).toContain('Kul rakam: ₹3,60,000');
+  });
+
+  it('discount 0 ho to receipt mein discount line nahi', () => {
+    const t = receiptText({
+      gardenName: 'Test Garden', customerName: 'Ravi', eventType: 'shaadi', eventDate: '2027-01-10',
+      slot: 'din', total: 365000, received: 0, balance: 365000, subtotal: 365000, discount: 0,
+    });
+    expect(t).not.toContain('Discount:');
+    expect(t).toContain('Kul rate: ₹3,65,000');
+  });
 });
 
 describe('CSV', () => {
