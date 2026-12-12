@@ -23,10 +23,13 @@ export function BottomNav({ gid }: { gid: string }) {
     { href: `${base}/enquiries`, label: 'Enquiries', Icon: PhoneCall },
     { href: `${base}/more`, label: 'More', Icon: Ellipsis },
   ];
+  // Floating "+ Naya booking" sirf un pages par jahan form/save buttons nahi hain.
+  // Rates, settings, expenses, staff aur booking detail par ye save button ke upar aa jata tha.
+  const fabPages = [base, `${base}/calendar`, `${base}/bookings`, `${base}/enquiries`];
+  const showFab = fabPages.includes(pathname);
   return (
     <>
-      {/* Form pages par floating "+ Naya booking" nahi (form ke content ko dhak leta tha) */}
-      {!pathname.startsWith(`${base}/bookings/`) && (
+      {showFab && (
         <Link
           href={`${base}/bookings/new`}
           className="rmg-btn rmg-btn-gold fixed bottom-20 right-4 z-30 rounded-full shadow-lift md:hidden"
@@ -43,11 +46,11 @@ export function BottomNav({ gid }: { gid: string }) {
             return (
               <li key={label}>
                 <Link href={href} aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[14px] font-semibold ${active ? 'text-burgundy' : 'text-brown/70'}`}>
+                  className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-semibold sm:text-[13px] ${active ? 'text-burgundy' : 'text-brown/70'}`}>
                   <span className={`flex h-8 w-12 items-center justify-center rounded-full ${active ? 'bg-burgundy text-ivory shadow-card' : ''}`}>
                     <Icon size={20} aria-hidden="true" />
                   </span>
-                  {label}
+                  <span className="max-w-full truncate">{label}</span>
                 </Link>
               </li>
             );

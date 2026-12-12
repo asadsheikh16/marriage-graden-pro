@@ -35,7 +35,8 @@ export default async function BookingsPage({ params, searchParams }: {
   else if (f === 'past') query = query.lt('event_date', today).order('event_date', { ascending: false });
   else query = query.order('event_date', { ascending: false });
 
-  if (pendingFilter) query = query.eq('booking_money.payment_status', 'pending').neq('status', 'cancelled');
+  // Dashboard wale "Pending payment" se mel khana chahiye: sirf confirmed bookings (hold/cancelled nahi)
+  if (pendingFilter) query = query.eq('booking_money.payment_status', 'pending').eq('status', 'confirmed');
 
   if (q) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(q)) {
@@ -78,7 +79,7 @@ export default async function BookingsPage({ params, searchParams }: {
       </div>
 
       <form className="flex gap-2">
-        <input name="q" defaultValue={q} placeholder="Naam, phone ya date (2027-01-10)" className="min-w-0 flex-1 rounded border bg-white p-2" />
+        <input name="q" defaultValue={q} placeholder="Naam / phone / date" className="min-w-0 flex-1 rounded border bg-white p-2" />
         <input type="hidden" name="f" value={f} />
         <button className="rounded bg-navy px-4 text-white">Dhundo</button>
       </form>
@@ -103,9 +104,10 @@ export default async function BookingsPage({ params, searchParams }: {
             <li key={b.id}>
               <Link href={`/g/${gid}/bookings/${b.id}`} className="block p-3">
                 <div className="flex justify-between gap-2">
-                  <span className="font-semibold">{b.customer_name} <span className="text-xs font-normal text-stone-600">({bookingReference(b.id)})</span></span>
-                  <span className="text-xs text-stone-500">{prettyDate(b.event_date)}</span>
+                  <span className="min-w-0 truncate font-semibold">{b.customer_name}</span>
+                  <span className="whitespace-nowrap text-xs text-stone-500">{prettyDate(b.event_date)}</span>
                 </div>
+                <div className="text-xs text-stone-500">{bookingReference(b.id)}</div>
                 <div className="text-xs text-stone-600">
                   {EVENT_LABEL[b.event_type]} · {SLOT_LABEL[b.slot]} · {b.phone}
                   {b.status === 'hold' && holdState(b.status, b.hold_until) === 'expired'
