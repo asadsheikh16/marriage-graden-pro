@@ -33,14 +33,15 @@ export function BottomNav({ gid }: { gid: string }) {
       {showFab && (
         <Link
           href={`${base}/bookings/new`}
-          className="rmg-btn rmg-btn-gold fixed bottom-20 right-4 z-30 rounded-full shadow-lift md:hidden"
+          className="rmg-btn rmg-btn-gold fixed right-4 z-30 rounded-full shadow-lift md:hidden"
+          style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}
           aria-label="Naya booking"
         >
           <Plus size={18} aria-hidden="true" /> Naya booking
         </Link>
       )}
       <nav aria-label="Main menu" className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/50 bg-cream/95 backdrop-blur md:hidden"
-        style={{ boxShadow: '0 -8px 24px -14px rgba(64,8,23,0.35)' }}>
+        style={{ boxShadow: '0 -8px 24px -14px rgba(64,8,23,0.35)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <ul className="mx-auto grid max-w-lg grid-cols-5">
           {items.map(({ href, label, Icon }) => {
             const active = isActive(pathname, href, base) || (label === 'More' && pathname.startsWith(`${base}/rates`)) || (label === 'More' && pathname.startsWith(`${base}/staff`)) || (label === 'More' && pathname.startsWith(`${base}/settings`));

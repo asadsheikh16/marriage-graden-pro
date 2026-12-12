@@ -17,7 +17,8 @@ export const metadata: Metadata = {
   description: 'Marriage garden booking, calendar, enquiry aur payment ka hisaab',
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#720F26' };
+// viewportFit: 'cover' + nav me safe-area padding = Android/iOS ke system buttons nav ke labels ke upar nahi aate
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#720F26', viewportFit: 'cover' };
 
 // Har page request par chalta hai (login aur garden data live rehta hai)
 export const dynamic = 'force-dynamic';

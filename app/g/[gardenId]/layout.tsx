@@ -49,7 +49,7 @@ export default async function GardenLayout({ children, params }: { children: Rea
       </MobileTopBar>
 
       <div className="md:pl-64">
-        <div className="mx-auto max-w-5xl pb-44 md:pb-12">{children}</div>
+        <div className="mx-auto max-w-5xl pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-12">{children}</div>
       </div>
 
       <BottomNav gid={gid} />
