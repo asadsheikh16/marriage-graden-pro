@@ -2,7 +2,8 @@
 import { redirect } from 'next/navigation';
 import { requireGarden } from '@/lib/auth';
 import { canEditRates } from '@/lib/roles';
-import { formatINR, prettyDate } from '@/lib/format';
+import { formatINR, prettyDate, todayISO } from '@/lib/format';
+import { seasonFor } from '@/lib/money';
 import { Flash } from '@/components/Flash';
 import { SubmitButton } from '@/components/SubmitButton';
 import { RateInput } from '@/components/RateInput';
@@ -24,6 +25,7 @@ export default async function RatesPage({ params, searchParams }: {
     sb.from('peak_seasons').select('*').eq('garden_id', gid).order('start_date'),
   ]);
 
+  const todaySeason = seasonFor(todayISO(), (seasons ?? []) as { start_date: string; end_date: string }[]);
   return (
     <main className="space-y-6 p-4">
       <h1 className="text-xl font-bold text-navy">Rate card aur season</h1>
@@ -31,6 +33,11 @@ export default async function RatesPage({ params, searchParams }: {
 
       <section className="space-y-3">
         <h2 className="font-semibold">Rate items</h2>
+        {/* Aaj ka season saaf dikhe, taaki owner ko pata rahe nayi booking me kaunsa rate lagega */}
+        <p className="rounded-lg border border-gold/50 bg-amber-50/60 p-2 text-xs text-stone-700">
+          Aaj ({prettyDate(todayISO())}) ka season: <b>{todaySeason === 'peak' ? 'Peak' : 'Off-season'}</b> - nayi booking me {todaySeason === 'peak' ? 'peak' : 'off'} rate lagega.
+          {' '}Purani booking ka rate us waqt ka snapshot hai, rate card badalne se wo nahi badalta.
+        </p>
         <p className="text-xs text-stone-600">Peak aur off-season ke rate alag. Booking banate waqt season ke hisaab se apne aap lagte hain.</p>
         {/* Ek hi form: saare rates badlo, ek baar "Sab save karein" dabao */}
         <form action={saveRates.bind(null, gid)} className="space-y-3">
