@@ -114,9 +114,9 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
             {items.map((it) => (
               <div key={it.id} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1">{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
-                <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={defaultQty(it)} onInput={(e) => setLiveQty((m) => ({ ...m, [it.id]: e.currentTarget.value }))} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
+                <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={defaultQty(it)} onInput={(e) => { const v = e.currentTarget.value; setLiveQty((m) => ({ ...m, [it.id]: v })); }} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
                   className="w-20 rounded border p-2 text-right" />
-                <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} onInput={(e) => setLiveRate((m) => ({ ...m, [it.id]: e.currentTarget.value }))} placeholder="auto" aria-label={`${it.name} rate (₹)`}
+                <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} onInput={(e) => { const v = e.currentTarget.value; setLiveRate((m) => ({ ...m, [it.id]: v })); }} placeholder="auto" aria-label={`${it.name} rate (₹)`}
                   className="w-24 rounded border p-2 text-right" />
               </div>
             ))}

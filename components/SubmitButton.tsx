@@ -30,7 +30,8 @@ export function SubmitButton({
       type="submit"
       disabled={busy}
       aria-disabled={busy}
-      onClick={() => setTapped(true)}
+      // Agli tick par band karo: usi click par disable karne se browser ka submit hi ruk jata tha.
+      onClick={() => setTimeout(() => setTapped(true), 0)}
       className={`${className} disabled:cursor-not-allowed disabled:opacity-60`}
     >
       {busy ? pendingLabel : label}
