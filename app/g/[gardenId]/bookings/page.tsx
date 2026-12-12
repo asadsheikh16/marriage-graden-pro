@@ -6,6 +6,7 @@ import { bookingReference, todayISO, formatINR, SLOT_LABEL, EVENT_LABEL, prettyD
 import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Pager } from '@/components/Pager';
 import { dueReminderLink } from '@/lib/whatsapp';
+import { paymentState, PAY_STATE_LABEL, PAY_STATE_CLASS } from '@/lib/money';
 import { WhatsAppLink } from '@/components/WhatsAppLink';
 
 const FILTERS = ['all', 'upcoming', 'past', 'pending'] as const;
@@ -116,10 +117,10 @@ export default async function BookingsPage({ params, searchParams }: {
                   {b.status === 'cancelled' && <span className="ml-2 rounded bg-stone-300 px-1">CANCELLED</span>}
                 </div>
                 {owner && m && (
-                  <div className="mt-1 text-xs">
-                    Baaki {formatINR(Number(m.balance))} ·{' '}
-                    <span className={m.payment_status === 'paid' ? 'text-green-700' : 'text-red-700'}>
-                      {m.payment_status === 'paid' ? 'Paid' : 'Pending'}
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                    <span>Baaki {formatINR(Number(m.balance))}</span>
+                    <span className={`rounded-full border px-2 py-0.5 font-semibold ${PAY_STATE_CLASS[paymentState(Number(m.total_amount), Number(m.total_amount) - Number(m.balance))]}`}>
+                      {PAY_STATE_LABEL[paymentState(Number(m.total_amount), Number(m.total_amount) - Number(m.balance))]}
                     </span>
                   </div>
                 )}

@@ -4,6 +4,7 @@ import { canEditBooking, canSeeMoney } from '@/lib/roles';
 import { bookingReference, formatINR, prettyDate, todayISO, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
 import { receiptText, reminderText, waLink, dueReminderLink } from '@/lib/whatsapp';
 import { WhatsAppLink } from '@/components/WhatsAppLink';
+import { paymentState, PAY_STATE_LABEL, PAY_STATE_CLASS } from '@/lib/money';
 import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Flash } from '@/components/Flash';
 import { BookingFields, type RateRow } from '@/components/BookingFields';
@@ -89,6 +90,8 @@ export default async function BookingDetail({ params, searchParams }: {
     : null;
   const dueLinkHinglish = dueArgs ? dueReminderLink(b.phone, dueArgs) : null;
   const dueLinkHindi = dueArgs ? dueReminderLink(b.phone, { ...dueArgs, lang: 'hindi' }) : null;
+  // Booking ki halat (confirmed/hold) aur payment ki halat (pending/partial/paid) alag-alag
+  const payState = paymentState(Number(money?.total_amount ?? 0), received);
 
   return (
     <main className="space-y-4 p-4">
@@ -114,8 +117,15 @@ export default async function BookingDetail({ params, searchParams }: {
           <div><p className="text-stone-500">Kul rakam</p><p className="font-semibold">{formatINR(Number(money.total_amount))}</p></div>
           <div><p className="text-stone-500">Kul jama</p><p className="font-semibold">{formatINR(received)}</p></div>
           <div><p className="text-stone-500">Baaki</p><p className="font-semibold">{formatINR(Number(money.balance))}</p></div>
-          <div><p className="text-stone-500">Status</p>
-            <p className={`font-semibold ${money.payment_status === 'paid' ? 'text-green-700' : 'text-red-700'}`}>{money.payment_status === 'paid' ? 'Paid' : 'Pending'}</p></div>
+          <div className="col-span-2 flex flex-wrap items-center gap-2 border-t pt-2">
+            <span className="text-stone-500">Booking:</span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${b.status === 'confirmed' ? 'border-green-300 bg-green-100 text-green-800' : b.status === 'hold' ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-stone-300 bg-stone-200 text-stone-700'}`}>
+              {b.status === 'confirmed' ? 'Confirmed' : b.status === 'hold' ? 'Hold' : 'Cancelled'}
+            </span>
+            <span className="ml-2 text-stone-500">Payment:</span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${PAY_STATE_CLASS[payState]}`}>{PAY_STATE_LABEL[payState]}</span>
+            {payState === 'partial' && <span className="text-xs text-stone-500">({formatINR(received)} mila, {formatINR(Number(money.balance))} baaki)</span>}
+          </div>
           {lines.length > 0 && (
             <div className="col-span-2 border-t pt-2">
               {lines.map((l) => (

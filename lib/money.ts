@@ -168,6 +168,24 @@ export function calcBooking(input: MoneyInput): MoneyResult {
   };
 }
 
+/** Payment ki halat: kuch nahi aaya = pending, thoda aaya = partial, poora = paid. */
+export type PayState = 'pending' | 'partial' | 'paid';
+
+export function paymentState(total: number, received: number): PayState {
+  if (!(total > 0)) return 'pending';
+  if (received >= total) return 'paid';
+  return received > 0 ? 'partial' : 'pending';
+}
+
+export const PAY_STATE_LABEL: Record<PayState, string> = { pending: 'Pending', partial: 'Partial', paid: 'Paid' };
+
+/** Badge ka rang: pending laal, partial amber, paid hara */
+export const PAY_STATE_CLASS: Record<PayState, string> = {
+  pending: 'bg-red-100 text-red-800 border-red-300',
+  partial: 'bg-amber-100 text-amber-900 border-amber-300',
+  paid: 'bg-green-100 text-green-800 border-green-300',
+};
+
 /**
  * ₹0 wali booking chupchaap save na ho: owner ko ek baar confirm karna padta hai.
  * (Karan aam taur par rate card me rate 0 hona ya quantity khaali chhod dena hota hai.)

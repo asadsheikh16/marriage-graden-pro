@@ -1,6 +1,6 @@
 // Payment calculation ke tests: balance, paid/pending, discount, galat input.
 import { describe, it, expect } from 'vitest';
-import { calcBooking, lineTotal, rateFor, resolveUnitRate, needsZeroConfirm, MoneyError, round2, seasonFor } from '../lib/money';
+import { calcBooking, lineTotal, rateFor, resolveUnitRate, needsZeroConfirm, MoneyError, round2, seasonFor, paymentState } from '../lib/money';
 
 const rent = { item_name: 'Hall / garden rent', unit_type: 'event' as const, quantity: 1, unit_rate: 150000 };
 const plates = { item_name: 'Catering (per plate)', unit_type: 'plate' as const, quantity: 300, unit_rate: 500 };
@@ -203,5 +203,17 @@ describe('seasonFor (booking form ka live total)', () => {
   it('date khaali/galat ho to off', () => {
     expect(seasonFor('', [])).toBe('off');
     expect(seasonFor('xx', [])).toBe('off');
+  });
+});
+
+describe('paymentState (booking status se alag)', () => {
+  it('kuch nahi aaya = pending, thoda = partial, poora = paid', () => {
+    expect(paymentState(350000, 0)).toBe('pending');
+    expect(paymentState(350000, 20000)).toBe('partial');
+    expect(paymentState(350000, 350000)).toBe('paid');
+    expect(paymentState(350000, 400000)).toBe('paid');
+  });
+  it('₹0 booking pending hi rehti hai', () => {
+    expect(paymentState(0, 0)).toBe('pending');
   });
 });
