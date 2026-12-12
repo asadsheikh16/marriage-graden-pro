@@ -136,15 +136,15 @@ export default async function BookingDetail({ params, searchParams }: {
             <a href={pdfBase} download className="inline-flex min-h-[44px] items-center rounded border px-3 font-semibold">Booking bill PDF</a>
             {/* Ek hi button: andar se chuniye kaunsa message bhejna hai (pehle 4 alag buttons confuse karte the) */}
             {(receiptLink || reminderLink || dueLinkHinglish || dueLinkHindi) && (
-              <details className="w-full rounded-lg border border-green-600/60 bg-white">
-                <summary className="cursor-pointer list-none rounded-lg bg-green-600 px-3 py-2 font-semibold text-white">
+              <details className="w-full overflow-hidden rounded-lg border border-gold/60 bg-white">
+                <summary className="cursor-pointer list-none bg-burgundy px-3 py-2 font-semibold text-ivory">
                   WhatsApp par bhejein
                 </summary>
                 <div className="space-y-2 p-3">
-                  {receiptLink && <WhatsAppLink href={receiptLink} className="block rounded bg-green-600 px-3 py-2 text-center text-white">Booking receipt</WhatsAppLink>}
-                  {reminderLink && <WhatsAppLink href={reminderLink} className="block rounded border px-3 py-2 text-center">Function se pehle ka reminder</WhatsAppLink>}
-                  {dueLinkHinglish && <WhatsAppLink href={dueLinkHinglish} className="block rounded bg-amber-500 px-3 py-2 text-center font-semibold text-white">Baaki rakam reminder (Hinglish)</WhatsAppLink>}
-                  {dueLinkHindi && <WhatsAppLink href={dueLinkHindi} className="block rounded border border-amber-500 px-3 py-2 text-center">Baaki rakam reminder (हिंदी)</WhatsAppLink>}
+                  {receiptLink && <WhatsAppLink href={receiptLink} className="block rounded-lg bg-gold px-3 py-2 text-center font-semibold text-navy">Booking receipt</WhatsAppLink>}
+                  {reminderLink && <WhatsAppLink href={reminderLink} className="block rounded-lg border border-gold px-3 py-2 text-center font-semibold text-navy">Function se pehle ka reminder</WhatsAppLink>}
+                  {dueLinkHinglish && <WhatsAppLink href={dueLinkHinglish} className="block rounded-lg border border-gold px-3 py-2 text-center font-semibold text-navy">Baaki rakam reminder (Hinglish)</WhatsAppLink>}
+                  {dueLinkHindi && <WhatsAppLink href={dueLinkHindi} className="block rounded-lg border border-gold px-3 py-2 text-center font-semibold text-navy">Baaki rakam reminder (हिंदी)</WhatsAppLink>}
                 </div>
               </details>
             )}
