@@ -116,3 +116,26 @@ describe('booking server action — quantity/rakam ki hadd', () => {
     expect(dest.searchParams.get('error')).not.toContain('Kuch gadbad hui');
   });
 });
+
+describe('booking save ke saath advance', () => {
+  it('advance likha ho to booking save hone ke baad ledger me ek payment banti hai', async () => {
+    const form = bookingForm();
+    form.set('qty_hall', '1');
+    form.set('rate_hall', '100000');
+    form.set('advance_now', '25000');
+    await expect(saveBooking('test-garden', null, form)).rejects.toThrow('NEXT_REDIRECT:');
+    const names = h.rpc.mock.calls.map(([n]) => n);
+    expect(names).toContain('save_booking');
+    expect(names).toContain('add_payment');
+    const pay = h.rpc.mock.calls.find(([n]) => n === 'add_payment')![1];
+    expect(pay.p_amount).toBe(25000);
+    expect(pay.p_mode).toBe('cash');
+  });
+  it('advance khaali ho to koi extra payment nahi', async () => {
+    const form = bookingForm();
+    form.set('qty_hall', '1');
+    form.set('rate_hall', '100000');
+    await expect(saveBooking('test-garden', null, form)).rejects.toThrow('NEXT_REDIRECT:');
+    expect(h.rpc.mock.calls.map(([n]) => n)).not.toContain('add_payment');
+  });
+});

@@ -59,6 +59,7 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
   }
 
   let money: { discount: number; advance: number; balance_paid: number } | null = null;
+  let pendingAdvance = 0;   // booking save hone ke baad ledger me daalni hai
   const lines: LineRow[] = [];
 
   if (role === 'owner') {
@@ -101,6 +102,14 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
     if (Number.isNaN(discount)) {
       return backWith(back, fd, 'Paise ki rakam sahi likhein (sirf number)');
     }
+    // Naya booking: yahin advance jama kar sakte hain (ledger me ek payment line banti hai)
+    const advanceNow = parseNumber(fd.get('advance_now'));
+    if (Number.isNaN(advanceNow) || advanceNow < 0) {
+      return backWith(back, fd, 'Abhi jama ki rakam sahi likhein (sirf number)');
+    }
+    if (advanceNow > 0 && !bookingId) {
+      pendingAdvance = advanceNow;
+    }
     let subtotal: number;
     try {
       // Pehle hisaab check: discount, overpay wagairah.
@@ -127,6 +136,16 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
   if (error || !id) {
     console.error('[save_booking]', JSON.stringify(safeDbErrorLog(error)));
     return backWith(back, fd, friendlyDbError(error));
+  }
+  // Advance: booking ban gayi, ab ledger me payment line (ek hi baar - sirf naye booking par)
+  if (pendingAdvance > 0) {
+    const { error: payErr } = await sb.rpc('add_payment', {
+      p_booking: id, p_amount: pendingAdvance, p_mode: 'cash', p_paid_on: todayISO(), p_note: 'Booking ke waqt advance',
+    });
+    if (payErr) {
+      console.error('[advance]', JSON.stringify(safeDbErrorLog(payErr)));
+      redirect(`/g/${gardenId}/bookings/${id}?error=${encodeURIComponent('Booking save ho gayi, par advance ledger me nahi gaya. Payment jodein se daal dein.')}#ledger`);
+    }
   }
   redirect(`/g/${gardenId}/bookings/${id}?saved=1`);
 }
