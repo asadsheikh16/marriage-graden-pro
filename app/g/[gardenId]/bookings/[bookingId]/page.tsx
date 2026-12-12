@@ -106,7 +106,6 @@ export default async function BookingDetail({ params, searchParams }: {
             : b.status === 'hold' && <span className="ml-2 rounded bg-amber-200 px-1">HOLD</span>}
           {cancelled && <span className="ml-2 rounded bg-stone-300 px-1">CANCELLED</span>}
         </p>
-        <p className="text-xs text-stone-500">Time: IST (+{IST_OFFSET.slice(1)})</p>
       </header>
       <Flash error={sp.error} ok={sp.saved === '1' && !hasError} />
 
