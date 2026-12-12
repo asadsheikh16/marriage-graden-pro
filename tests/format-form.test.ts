@@ -1,7 +1,7 @@
 // Form validation, phone cleaning, WhatsApp link, CSV ke tests.
 import { describe, it, expect } from 'vitest';
 import { cleanPhone, parseBookingForm, parseNumber } from '../lib/form';
-import { waLink, normalizeWaPhone, receiptText } from '../lib/whatsapp';
+import { waLink, waAppHref, normalizeWaPhone, receiptText, dueReminderLink } from '../lib/whatsapp';
 import { toCsv, csvCell } from '../lib/csv';
 import { monthRange, istDayBounds, formatINR, todayISO } from '../lib/format';
 
@@ -120,5 +120,41 @@ describe('dates aur rupee', () => {
   });
   it('todayISO format YYYY-MM-DD', () => {
     expect(todayISO(new Date('2027-01-10T20:00:00Z'))).toBe('2027-01-11'); // IST raat 1:30
+  });
+});
+
+describe('WhatsApp app link (phone par seedha app khole)', () => {
+  const text = receiptText({
+    gardenName: 'Test Garden', customerName: 'Ravi', eventType: 'shaadi', eventDate: '2027-01-10',
+    slot: 'din', total: 300000, received: 50000, balance: 250000,
+  });
+
+  it('wa.me link se whatsapp:// link: wahi phone, wahi text', () => {
+    const web = waLink('9876543210', text)!;
+    const app = waAppHref(web)!;
+    expect(app.startsWith('whatsapp://send?phone=919876543210&text=')).toBe(true);
+    const appText = new URLSearchParams(app.split('?')[1]).get('text');
+    const webText = new URLSearchParams(web.split('?')[1]).get('text');
+    expect(appText).toBe(webText);           // text bilkul same (₹, newline, Hinglish sab)
+    expect(appText).toBe(text);
+  });
+
+  it('naye line aur ₹ encode hote hain, decode par wahi text', () => {
+    const app = waAppHref('https://wa.me/919876543210?text=' + encodeURIComponent('line1\nline2 ₹5,000'))!;
+    expect(new URLSearchParams(app.split('?')[1]).get('text')).toBe('line1\nline2 ₹5,000');
+  });
+
+  it('91 wala 12 digit number waisa hi rehta hai', () => {
+    expect(waAppHref('https://wa.me/919876543210?text=hi')).toBe('whatsapp://send?phone=919876543210&text=hi');
+  });
+
+  it('wa.me ke alawa kisi link par null (tab purana href chalta hai)', () => {
+    expect(waAppHref('https://example.com/x')).toBeNull();
+    expect(waAppHref('')).toBeNull();
+  });
+
+  it('reminder ka link bhi app link ban jata hai', () => {
+    const web = dueReminderLink('9876543210', { gardenName: 'G', customerName: 'Ravi', eventDate: '2027-01-10', slot: 'din', balance: 5000 })!;
+    expect(waAppHref(web)!.startsWith('whatsapp://send?phone=919876543210&text=')).toBe(true);
   });
 });

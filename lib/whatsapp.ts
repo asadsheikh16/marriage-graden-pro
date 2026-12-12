@@ -18,6 +18,17 @@ export function waLink(phone: string, text: string): string | null {
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
 }
 
+/**
+ * Usi wa.me link se WhatsApp app ka link (whatsapp:// scheme): phone aur text bilkul wahi.
+ * Phone par ye seedha app kholta hai, browser ka api.whatsapp.com page nahi.
+ * wa.me ka link nahi ho to null (tab purana href hi chalta hai).
+ */
+export function waAppHref(webHref: string): string | null {
+  const m = /^https:\/\/wa\.me\/(\d+)\?text=([\s\S]+)$/.exec(webHref);
+  if (!m) return null;
+  return `whatsapp://send?phone=${m[1]}&text=${m[2]}`;
+}
+
 export interface ReceiptInput {
   gardenName: string;
   customerName: string;

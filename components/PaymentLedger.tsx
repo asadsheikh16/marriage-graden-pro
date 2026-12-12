@@ -3,6 +3,7 @@
 import { formatINR, prettyDate } from '../lib/format';
 import { MODE_LABEL, PAYMENT_MODES, receiptNumberLabel, type Ledger } from '../lib/payments';
 import { SubmitButton } from './SubmitButton';
+import { WhatsAppLink } from './WhatsAppLink';
 
 export interface LedgerLinks { [paymentId: string]: string | null }
 
@@ -39,7 +40,7 @@ export function PaymentLedger({ ledger, balance, today, canAdd, links, pdfBase, 
               {p.note && <p className="text-stone-600">{p.note}</p>}
               <div className="flex flex-wrap gap-2">
                 {pdfBase && <a className="inline-flex min-h-[44px] items-center rounded border px-3 font-medium" href={`${pdfBase}?payment=${encodeURIComponent(p.id)}`} download>Receipt PDF</a>}
-                {link && <a href={link} className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</a>}
+                {link && <WhatsAppLink href={link} className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</WhatsAppLink>}
                 {canAdd && (
                   <form action={voidAction.bind(null, p.id)}>
                     <SubmitButton label="Galat hai, hatayein" pendingLabel="..." className="rounded border border-red-300 px-3 py-2 text-red-700" />

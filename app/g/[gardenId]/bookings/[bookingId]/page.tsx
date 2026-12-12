@@ -3,6 +3,7 @@ import { getGardenName, requireGarden } from '@/lib/auth';
 import { canEditBooking, canSeeMoney } from '@/lib/roles';
 import { bookingReference, formatINR, prettyDate, todayISO, SLOT_LABEL, EVENT_LABEL, IST_OFFSET } from '@/lib/format';
 import { receiptText, reminderText, waLink, dueReminderLink } from '@/lib/whatsapp';
+import { WhatsAppLink } from '@/components/WhatsAppLink';
 import { holdState, HOLD_EXPIRED_LABEL } from '@/lib/hold';
 import { Flash } from '@/components/Flash';
 import { BookingFields, type RateRow } from '@/components/BookingFields';
@@ -121,10 +122,10 @@ export default async function BookingDetail({ params, searchParams }: {
           )}
           <div className="col-span-2 flex flex-wrap gap-2 pt-2">
             <a href={pdfBase} download className="inline-flex min-h-[44px] items-center rounded border px-3 font-semibold">Booking bill PDF</a>
-            {receiptLink && <a href={receiptLink} className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</a>}
-            {reminderLink && <a href={reminderLink} className="rounded border px-3 py-2">2 din pehle reminder</a>}
-            {dueLinkHinglish && <a href={dueLinkHinglish} className="rounded bg-amber-500 px-3 py-2 font-semibold text-white">Baaki rakam reminder</a>}
-            {dueLinkHindi && <a href={dueLinkHindi} className="rounded border border-amber-500 px-3 py-2">बाकी रकम रिमाइंडर (हिंदी)</a>}
+            {receiptLink && <WhatsAppLink href={receiptLink} className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</WhatsAppLink>}
+            {reminderLink && <WhatsAppLink href={reminderLink} className="rounded border px-3 py-2">2 din pehle reminder</WhatsAppLink>}
+            {dueLinkHinglish && <WhatsAppLink href={dueLinkHinglish} className="rounded bg-amber-500 px-3 py-2 font-semibold text-white">Baaki rakam reminder</WhatsAppLink>}
+            {dueLinkHindi && <WhatsAppLink href={dueLinkHindi} className="rounded border border-amber-500 px-3 py-2">बाकी रकम रिमाइंडर (हिंदी)</WhatsAppLink>}
             {dueArgs && dueArgs.balance > 0 && !dueLinkHinglish && <p className="w-full text-sm font-semibold text-red-700">Phone number sahi nahi hai, WhatsApp link nahi ban saka.</p>}
           </div>
         </section>
