@@ -89,6 +89,20 @@ export function checkLineLimits(line: RateLine): void {
   }
 }
 
+/**
+ * Booking form ka season: SQL wale season_of() jaisa hi rule.
+ * Peak season dates di hui hain to unke andar = peak, warna off;
+ * koi peak season set nahi hai to Nov-Feb peak.
+ */
+export function seasonFor(dateISO: string, seasons: { start_date: string; end_date: string }[]): Season {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return 'off';
+  if (seasons.length > 0) {
+    return seasons.some((s) => dateISO >= s.start_date && dateISO <= s.end_date) ? 'peak' : 'off';
+  }
+  const month = Number(dateISO.slice(5, 7));
+  return [11, 12, 1, 2].includes(month) ? 'peak' : 'off';
+}
+
 /** Season ke hisaab se item ka rate: peak ho to peak_rate, warna off_rate */
 export function rateFor(item: RateItem, season: Season): number {
   return season === 'peak' ? item.peak_rate : item.off_rate;

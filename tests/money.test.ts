@@ -1,6 +1,6 @@
 // Payment calculation ke tests: balance, paid/pending, discount, galat input.
 import { describe, it, expect } from 'vitest';
-import { calcBooking, lineTotal, rateFor, resolveUnitRate, needsZeroConfirm, MoneyError, round2 } from '../lib/money';
+import { calcBooking, lineTotal, rateFor, resolveUnitRate, needsZeroConfirm, MoneyError, round2, seasonFor } from '../lib/money';
 
 const rent = { item_name: 'Hall / garden rent', unit_type: 'event' as const, quantity: 1, unit_rate: 150000 };
 const plates = { item_name: 'Catering (per plate)', unit_type: 'plate' as const, quantity: 300, unit_rate: 500 };
@@ -186,5 +186,22 @@ describe('quantity/rakam ki hadd (rate qty wale dabbe me likh jaye to)', () => {
 
   it('hadd ke andar ki badi booking bhi chalti hai (5000 plate x 1500 = 75 lakh)', () => {
     expect(() => calcBooking({ lines: [{ ...plates, quantity: 5000, unit_rate: 1500 }], ...money })).not.toThrow();
+  });
+});
+
+describe('seasonFor (booking form ka live total)', () => {
+  it('peak season dates ke andar = peak, bahar = off', () => {
+    const seasons = [{ start_date: '2026-11-01', end_date: '2027-02-28' }];
+    expect(seasonFor('2027-01-18', seasons)).toBe('peak');
+    expect(seasonFor('2027-06-18', seasons)).toBe('off');
+  });
+  it('koi season set nahi to Nov-Feb peak (SQL jaisa hi)', () => {
+    expect(seasonFor('2026-12-12', [])).toBe('peak');
+    expect(seasonFor('2027-01-05', [])).toBe('peak');
+    expect(seasonFor('2027-05-05', [])).toBe('off');
+  });
+  it('date khaali/galat ho to off', () => {
+    expect(seasonFor('', [])).toBe('off');
+    expect(seasonFor('xx', [])).toBe('off');
   });
 });

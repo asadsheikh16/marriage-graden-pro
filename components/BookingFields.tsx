@@ -7,11 +7,12 @@
 // Rate box (sirf owner): khaali = season rate apne aap; bhara = wahi rate is booking me.
 import { useState } from 'react';
 import { EVENT_LABEL, SLOT_LABEL, formatINR } from '@/lib/format';
+import { seasonFor } from '@/lib/money';
 import { isSmallFunction } from '@/lib/function-types';
 
 export interface RateRow { id: string; name: string; unit_type: string; peak_rate: number; off_rate: number }
 
-export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = false, guests = '' }: {
+export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = false, guests = '', seasons = [] }: {
   v: Record<string, string | undefined>;
   owner: boolean;
   items: RateRow[];
@@ -19,19 +20,42 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
   rates?: Record<string, string>; // rate item id -> custom rate (edit page par booking ka saved rate)
   autoFill?: boolean;            // naya booking: bade functions me items pehle se bhare aate hain
   guests?: string;               // naya booking: plate items ka default (guests)
+  seasons?: { start_date: string; end_date: string }[]; // peak season dates (live total ke liye)
 }) {
   const val = (k: string) => v[k] ?? '';
   // Purani booking ka pehle ka jama (advance + balance jama) - sirf dikhane ke liye, badalta ledger se hai
   const oldAdvance = Number(val('advance')) || 0;
   const oldBalance = Number(val('balance_paid')) || 0;
   const [eventType, setEventType] = useState(val('event_type') || 'shaadi');
+  // Live hisaab ke liye: date, quantity, rate aur discount ka current value (form bharte waqt hi total dikhe)
+  const [dateISO, setDateISO] = useState(val('event_date') || val('date') || '');
+  const [liveQty, setLiveQty] = useState<Record<string, string>>({});
+  const [liveRate, setLiveRate] = useState<Record<string, string>>({});
+  const [discountInput, setDiscountInput] = useState(val('discount'));
+  const num = (x: string | undefined) => {
+    const n = Number(String(x ?? '').replace(/,/g, ''));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
   const small = isSmallFunction(eventType);
   // Event type badalne par items wala hissa remount hota hai, taaki defaults sahi lag jayein
   const defaultQty = (it: RateRow) => qty[it.id] ?? (autoFill ? (small ? '' : it.unit_type === 'plate' ? guests : '1') : '');
+  // Live hisaab: rate khaali ho to us date ke season ka rate
+  const season = seasonFor(dateISO, seasons);
+  const liveLines = items.map((it) => {
+    const q = num(liveQty[it.id] ?? defaultQty(it));
+    const typed = String(liveRate[it.id] ?? rates[it.id] ?? '').trim();
+    const r = typed === '' ? Number(season === 'peak' ? it.peak_rate : it.off_rate) : num(typed);
+    return { q, r, total: q * r };
+  });
+  const liveSubtotal = liveLines.reduce((sum, l) => sum + l.total, 0);
+  const liveDiscount = num(discountInput);
+  const liveTotal = liveSubtotal - liveDiscount;
   return (
     <div className="space-y-4">
       {/* ₹0 wali booking: pehle error, phir is hidden field ke saath dobara save = confirm */}
       {val('zero_ok') === '1' && <input type="hidden" name="confirm_zero" value="1" />}
+      {/* Purani date ka confirm: pehle warning, phir is hidden field ke saath dobara save = haan */}
+      {val('past_ok') === '1' && <input type="hidden" name="past_ok" value="1" />}
       <fieldset className="grid gap-3 md:grid-cols-2">
         <label className="space-y-1 text-sm">Customer ka naam *
           <input name="customer_name" required minLength={2} defaultValue={val('customer_name')} className="w-full rounded border p-3" />
@@ -45,7 +69,7 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
           </select>
         </label>
         <label className="space-y-1 text-sm">Date *
-          <input type="date" name="event_date" required defaultValue={val('event_date') || val('date')} className="w-full rounded border p-3" />
+          <input type="date" name="event_date" required value={dateISO} onChange={(e) => setDateISO(e.target.value)} className="w-full rounded border p-3" />
         </label>
         <label className="space-y-1 text-sm">Slot *
           <select name="slot" required defaultValue={val('slot') || 'din'} className="w-full rounded border p-3">
@@ -90,17 +114,26 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
             {items.map((it) => (
               <div key={it.id} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1">{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
-                <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={defaultQty(it)} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
+                <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={defaultQty(it)} onInput={(e) => setLiveQty((m) => ({ ...m, [it.id]: e.currentTarget.value }))} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
                   className="w-20 rounded border p-2 text-right" />
-                <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} placeholder="auto" aria-label={`${it.name} rate (₹)`}
+                <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} onInput={(e) => setLiveRate((m) => ({ ...m, [it.id]: e.currentTarget.value }))} placeholder="auto" aria-label={`${it.name} rate (₹)`}
                   className="w-24 rounded border p-2 text-right" />
               </div>
             ))}
           </div>
           <div className="grid gap-3 md:grid-cols-3">
             <label className="space-y-1 text-sm">Discount (₹)
-              <input name="discount" inputMode="decimal" defaultValue={val('discount')} className="w-full rounded border p-3" />
+              <input name="discount" inputMode="decimal" defaultValue={val('discount')} onInput={(e) => setDiscountInput(e.currentTarget.value)} className="w-full rounded border p-3" />
             </label>
+          </div>
+          {/* Live hisaab: form bharte waqt hi total dikhe, save ke baad ka intezaar nahi */}
+          <div className="rounded-lg border border-navy/20 bg-white p-3 text-sm" aria-live="polite">
+            <p className="flex justify-between"><span>Kul rate</span><b>{formatINR(liveSubtotal)}</b></p>
+            {liveDiscount > 0 && <p className="flex justify-between text-stone-600"><span>Discount</span><span>- {formatINR(liveDiscount)}</span></p>}
+            <p className="mt-1 flex justify-between border-t pt-1 text-base"><span className="font-semibold">Kul rakam</span><b>{formatINR(liveTotal)}</b></p>
+            <p className="mt-1 text-xs text-stone-500">
+              Rate khaali = {season === 'peak' ? 'peak' : 'off'} season ka rate{dateISO ? ` (${dateISO})` : ' - pehle date chuniye'}.
+            </p>
           </div>
           <div className="rounded-lg border border-gold/50 bg-white/70 p-3 text-xs text-stone-700">
             <p className="font-semibold text-navy">Payment yahan nahi bharta</p>
