@@ -12,6 +12,7 @@ import { parseBookingForm, parseNumber } from '@/lib/form';
 import { findClash, DOUBLE_BOOKING_MESSAGE, type SlotBooking } from '@/lib/slots';
 import { calcBooking, resolveUnitRate, needsZeroConfirm, MoneyError, type RateItem, type RateLine } from '@/lib/money';
 import { friendlyDbError, safeDbErrorLog } from '@/lib/errors';
+import { todayISO } from '@/lib/format';
 
 type LineRow = RateLine & { rate_item_id: string };
 
@@ -40,6 +41,11 @@ export async function saveBooking(gardenId: string, bookingId: string | null, fd
   const parsed = parseBookingForm(fd);
   if (!parsed.ok) return backWith(back, fd, parsed.error);
   const v = parsed.value;
+
+  // Purani date par chupchap save na ho: galti se 2026/2027 likhne par ek baar confirm
+  if (v.event_date < todayISO() && String(fd.get('past_ok') ?? '') !== '1') {
+    return backWith(back, fd, 'Ye date beet chuki hai. Phir bhi save karna hai to "Haan, purani date par save karein" dabayein.', { past_ok: '1' });
+  }
 
   // UI par double-booking warning (database guard ke upar ek aur layer)
   if (v.status === 'confirmed') {

@@ -23,6 +23,19 @@ export async function addPayment(gardenId: string, bookingId: string, fd: FormDa
   }, Number(m.balance));
   if (!parsed.ok) return fail(parsed.error);
 
+  // Double tap / dobara submit: 8 second ke andar bilkul same payment (rakam + date + mode) ho to
+  // dobara entry nahi karte - owner ko ek hi payment dikhni chahiye.
+  const { data: recent } = await sb.from('booking_payments')
+    .select('id, created_at')
+    .eq('booking_id', bookingId).eq('garden_id', gardenId)
+    .eq('amount', parsed.value.amount).eq('paid_on', parsed.value.paid_on).eq('mode', parsed.value.mode)
+    .order('created_at', { ascending: false }).limit(1);
+  const lastAt = recent?.[0]?.created_at ? new Date(recent[0].created_at).getTime() : 0;
+  if (lastAt && Date.now() - lastAt < 8000) {
+    revalidatePath(back);
+    redirect(`${back}?saved=1#ledger`);
+  }
+
   const { error } = await sb.rpc('add_payment', {
     p_booking: bookingId, p_amount: parsed.value.amount, p_mode: parsed.value.mode,
     p_paid_on: parsed.value.paid_on, p_note: parsed.value.note,

@@ -29,6 +29,7 @@ export default async function BookingDetail({ params, searchParams }: {
   let items: RateRow[] = [];
   let garden: { name: string } | null = null;
   let payments: PaymentRow[] = [];
+  let seasons: { start_date: string; end_date: string }[] = [];
   const qty: Record<string, string> = {};
   const rates: Record<string, string> = {};
   // Start independent reads together after the same garden membership/role check.
@@ -41,19 +42,21 @@ export default async function BookingDetail({ params, searchParams }: {
       sb.from('rate_items').select('id, name, unit_type, peak_rate, off_rate').eq('garden_id', gid).eq('active', true).order('sort_order'),
       getGardenName(gid),
       sb.from('booking_payments').select('id, receipt_no, paid_on, amount, mode, note, voided_at, created_at').eq('booking_id', bid).eq('garden_id', gid).order('created_at'),
+      sb.from('peak_seasons').select('start_date, end_date').eq('garden_id', gid),
     ]) : null,
   ]);
   const b = bookingRes.data;
   if (!b) return <main className="p-4"><p>Ye booking nahi mili.</p><Link href={`/g/${gid}/bookings`} className="underline">Wapas list par</Link></main>;
   const checklist = checklistRes.data;
   if (moneyView) {
-    const [m, l, it, gardenName, pay] = moneyView;
+    const [m, l, it, gardenName, pay, seasonRows] = moneyView;
     // Ledger table (migrations/005) abhi database mein na ho to error aati hai: tab ledger khaali dikhti hai, baaki page chalta hai.
     payments = ((pay.error ? [] : pay.data) ?? []) as PaymentRow[];
     money = m.data as MoneyRow | null;
     lines = (l.data ?? []) as typeof lines;
     items = (it.data ?? []) as RateRow[];
     garden = gardenName ? { name: gardenName } : null;
+    seasons = ((seasonRows.error ? [] : seasonRows.data) ?? []) as { start_date: string; end_date: string }[];
     for (const line of lines) {
       const match = items.find((i) => i.name === line.item_name);
       if (match) { qty[match.id] = String(line.quantity); rates[match.id] = String(line.unit_rate); }
@@ -122,10 +125,20 @@ export default async function BookingDetail({ params, searchParams }: {
           )}
           <div className="col-span-2 flex flex-wrap gap-2 pt-2">
             <a href={pdfBase} download className="inline-flex min-h-[44px] items-center rounded border px-3 font-semibold">Booking bill PDF</a>
-            {receiptLink && <WhatsAppLink href={receiptLink} className="rounded bg-green-600 px-3 py-2 text-white">Receipt WhatsApp par</WhatsAppLink>}
-            {reminderLink && <WhatsAppLink href={reminderLink} className="rounded border px-3 py-2">2 din pehle reminder</WhatsAppLink>}
-            {dueLinkHinglish && <WhatsAppLink href={dueLinkHinglish} className="rounded bg-amber-500 px-3 py-2 font-semibold text-white">Baaki rakam reminder</WhatsAppLink>}
-            {dueLinkHindi && <WhatsAppLink href={dueLinkHindi} className="rounded border border-amber-500 px-3 py-2">बाकी रकम रिमाइंडर (हिंदी)</WhatsAppLink>}
+            {/* Ek hi button: andar se chuniye kaunsa message bhejna hai (pehle 4 alag buttons confuse karte the) */}
+            {(receiptLink || reminderLink || dueLinkHinglish || dueLinkHindi) && (
+              <details className="w-full rounded-lg border border-green-600/60 bg-white">
+                <summary className="cursor-pointer list-none rounded-lg bg-green-600 px-3 py-2 font-semibold text-white">
+                  WhatsApp par bhejein
+                </summary>
+                <div className="space-y-2 p-3">
+                  {receiptLink && <WhatsAppLink href={receiptLink} className="block rounded bg-green-600 px-3 py-2 text-center text-white">Booking receipt</WhatsAppLink>}
+                  {reminderLink && <WhatsAppLink href={reminderLink} className="block rounded border px-3 py-2 text-center">Function se pehle ka reminder</WhatsAppLink>}
+                  {dueLinkHinglish && <WhatsAppLink href={dueLinkHinglish} className="block rounded bg-amber-500 px-3 py-2 text-center font-semibold text-white">Baaki rakam reminder (Hinglish)</WhatsAppLink>}
+                  {dueLinkHindi && <WhatsAppLink href={dueLinkHindi} className="block rounded border border-amber-500 px-3 py-2 text-center">Baaki rakam reminder (हिंदी)</WhatsAppLink>}
+                </div>
+              </details>
+            )}
             {dueArgs && dueArgs.balance > 0 && !dueLinkHinglish && <p className="w-full text-sm font-semibold text-red-700">Phone number sahi nahi hai, WhatsApp link nahi ban saka.</p>}
           </div>
         </section>
@@ -145,6 +158,7 @@ export default async function BookingDetail({ params, searchParams }: {
           }));
         }
         return <PaymentLedger ledger={ledger} balance={Number(money.balance)} today={todayISO()} canAdd links={links} pdfBase={pdfBase}
+          summary={{ total: Number(money.total_amount), received: Number(money.advance) + Number(money.balance_paid), balance: Number(money.balance) }}
           addAction={addPayment.bind(null, gid, bid)} voidAction={voidPayment.bind(null, gid, bid)} />;
       })()}
 
@@ -165,8 +179,8 @@ export default async function BookingDetail({ params, searchParams }: {
         <section className="space-y-4 rounded-lg border bg-white p-4">
           <h2 className="font-semibold">Edit karein</h2>
           <form action={saveBooking.bind(null, gid, bid)} className="space-y-4">
-            <BookingFields v={v} owner={owner} items={items} qty={qty} rates={rates} />
-            <SubmitButton label={sp.zero_ok === '1' ? 'Haan, ₹0 par save karein' : 'Changes save karein'} className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
+            <BookingFields v={v} owner={owner} items={items} qty={qty} rates={rates} seasons={seasons} />
+            <SubmitButton label={sp.zero_ok === '1' ? 'Haan, ₹0 par save karein' : sp.past_ok === '1' ? 'Haan, purani date par save karein' : 'Changes save karein'} className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
           </form>
           <form action={cancelBooking.bind(null, gid, bid)}>
             <SubmitButton label="Booking cancel karein" pendingLabel="Cancel ho rahi hai..." className="w-full rounded-lg border border-red-300 p-3 text-red-700" />

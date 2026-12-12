@@ -24,8 +24,13 @@ const paymentForm = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // order() await bhi hota hai aur .limit() bhi chahiye (duplicate-payment guard ke liye)
+  const orderResult = Object.assign(
+    Promise.resolve({ data: [{ id: 'hall', name: 'Hall', unit_type: 'event', peak_rate: 0, off_rate: 0 }] }),
+    { limit: vi.fn().mockResolvedValue({ data: [] }) },
+  );
   const query = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
-    order: vi.fn().mockResolvedValue({ data: [{ id: 'hall', name: 'Hall', unit_type: 'event', peak_rate: 0, off_rate: 0 }] }),
+    order: vi.fn(() => orderResult),
     maybeSingle: vi.fn().mockResolvedValue({ data: { balance: 215000 } }),
   };
   h.requireGarden.mockResolvedValue({ role: 'owner', sb: { from: () => query, rpc: h.rpc } });
@@ -53,6 +58,19 @@ describe('booking server action', () => {
 });
 
 describe('payment server action', () => {
+  it('8 second ke andar bilkul same payment dobara aaye to dusri entry nahi banti', async () => {
+    // Double tap: pehli payment abhi-abhi lagi hai (created_at ab)
+    const q = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+      order: vi.fn(() => Object.assign(Promise.resolve({ data: [] }), {
+        limit: vi.fn().mockResolvedValue({ data: [{ id: 'p1', created_at: new Date().toISOString() }] }),
+      })),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { balance: 215000 } }),
+    };
+    h.requireGarden.mockResolvedValue({ role: 'owner', sb: { from: () => q, rpc: h.rpc } });
+    await expect(addPayment('test-garden', 'test-booking', paymentForm())).rejects.toThrow(`NEXT_REDIRECT:${path}?saved=1#ledger`);
+    expect(h.rpc).not.toHaveBeenCalled();   // dobara add_payment nahi chala
+  });
+
   it('invalidates the booking route after the payment saves and before redirect', async () => {
     await expect(addPayment('test-garden', 'test-booking', paymentForm())).rejects.toThrow(`NEXT_REDIRECT:${path}?saved=1#ledger`);
     expect(h.rpc).toHaveBeenCalledWith('add_payment', expect.objectContaining({ p_amount: 50000 }));

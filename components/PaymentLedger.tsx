@@ -4,18 +4,27 @@ import { formatINR, prettyDate } from '../lib/format';
 import { MODE_LABEL, PAYMENT_MODES, receiptNumberLabel, type Ledger } from '../lib/payments';
 import { SubmitButton } from './SubmitButton';
 import { WhatsAppLink } from './WhatsAppLink';
+import { PaymentAmount } from './PaymentAmount';
 
 export interface LedgerLinks { [paymentId: string]: string | null }
 
-export function PaymentLedger({ ledger, balance, today, canAdd, links, pdfBase, addAction, voidAction }: {
+export function PaymentLedger({ ledger, balance, today, canAdd, links, pdfBase, addAction, voidAction, summary }: {
   ledger: Ledger; balance: number; today: string; canAdd: boolean; links: LedgerLinks;
   pdfBase?: string;
+  summary?: { total: number; received: number; balance: number };
   addAction: (fd: FormData) => Promise<void>;
   voidAction: (paymentId: string) => Promise<void>;
 }) {
   return (
     <section id="ledger" className="space-y-3 rounded-lg border bg-white p-4" aria-labelledby="ledger-h">
       <h2 id="ledger-h" className="font-semibold">Payment ledger</h2>
+      {summary && (
+        <div className="grid grid-cols-3 gap-2 rounded-lg bg-cream/70 p-2 text-center text-sm">
+          <p><span className="block text-xs text-stone-500">Kul rakam</span><b>{formatINR(summary.total)}</b></p>
+          <p><span className="block text-xs text-stone-500">Jama</span><b className="text-green-700">{formatINR(summary.received)}</b></p>
+          <p><span className="block text-xs text-stone-500">Baaki</span><b className={summary.balance > 0 ? 'text-red-700' : 'text-green-700'}>{formatINR(summary.balance)}</b></p>
+        </div>
+      )}
       {ledger.mismatch && (
         <p role="alert" className="rounded bg-red-100 p-2 text-sm font-semibold text-red-900">
           Hisaab mein farak hai: booking form mein &quot;ab tak jama&quot; ledger se kam kar diya gaya hai. Pehle usko theek karein.
@@ -54,9 +63,7 @@ export function PaymentLedger({ ledger, balance, today, canAdd, links, pdfBase, 
       {canAdd && balance > 0 && (
         <form action={addAction} className="space-y-3 border-t pt-3">
           <p className="text-sm font-semibold">Nayi payment (baaki {formatINR(balance)})</p>
-          <label className="block text-sm">Kitna mila (₹)
-            <input name="amount" type="text" inputMode="decimal" required className="mt-1 w-full rounded border p-3 text-base" />
-          </label>
+          <PaymentAmount balance={balance} />
           <label className="block text-sm">Kaise mila
             <select name="mode" defaultValue="cash" className="mt-1 w-full rounded border p-3 text-base">
               {PAYMENT_MODES.map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
