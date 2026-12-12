@@ -25,7 +25,8 @@ export function BottomNav({ gid }: { gid: string }) {
   ];
   // Floating "+ Naya booking" sirf un pages par jahan form/save buttons nahi hain.
   // Rates, settings, expenses, staff aur booking detail par ye save button ke upar aa jata tha.
-  const fabPages = [base, `${base}/calendar`, `${base}/bookings`, `${base}/enquiries`];
+  // Bookings list par upar hi "+ Naya" button hai, isliye wahan floating button nahi (wo rows ke buttons dhak raha tha).
+  const fabPages = [base, `${base}/calendar`];
   const showFab = fabPages.includes(pathname);
   return (
     <>
