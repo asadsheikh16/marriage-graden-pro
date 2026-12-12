@@ -12,7 +12,7 @@ import { isSmallFunction } from '@/lib/function-types';
 
 export interface RateRow { id: string; name: string; unit_type: string; peak_rate: number; off_rate: number }
 
-export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = false, guests = '', seasons = [] }: {
+export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = false, guests = '', seasons = [], showAdvance = false }: {
   v: Record<string, string | undefined>;
   owner: boolean;
   items: RateRow[];
@@ -21,6 +21,7 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
   autoFill?: boolean;            // naya booking: bade functions me items pehle se bhare aate hain
   guests?: string;               // naya booking: plate items ka default (guests)
   seasons?: { start_date: string; end_date: string }[]; // peak season dates (live total ke liye)
+  showAdvance?: boolean;         // naya booking: yahin advance jama kar sakte hain
 }) {
   const val = (k: string) => v[k] ?? '';
   // Purani booking ka pehle ka jama (advance + balance jama) - sirf dikhane ke liye, badalta ledger se hai
@@ -30,6 +31,7 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
   // Live hisaab ke liye: date, quantity, rate aur discount ka current value (form bharte waqt hi total dikhe)
   const [dateISO, setDateISO] = useState(val('event_date') || val('date') || '');
   const [liveQty, setLiveQty] = useState<Record<string, string>>({});
+  const [included, setIncluded] = useState<Record<string, boolean>>({});
   const [liveRate, setLiveRate] = useState<Record<string, string>>({});
   const [discountInput, setDiscountInput] = useState(val('discount'));
   const num = (x: string | undefined) => {
@@ -39,10 +41,26 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
   const small = isSmallFunction(eventType);
   // Event type badalne par items wala hissa remount hota hai, taaki defaults sahi lag jayein
   const defaultQty = (it: RateRow) => qty[it.id] ?? (autoFill ? (small ? '' : it.unit_type === 'plate' ? guests : '1') : '');
+  // "Shaamil" tick: jo item bill me hai wo saaf dikhe; tick hatao to wo line nahi banti.
+  const qtyOf = (it: RateRow) => liveQty[it.id] ?? defaultQty(it);
+  const isIncluded = (it: RateRow) => included[it.id] ?? (qtyOf(it) !== '' && Number(qtyOf(it)) > 0);
+  const toggleItem = (it: RateRow, on: boolean) => {
+    setIncluded((m) => ({ ...m, [it.id]: on }));
+    if (on) {
+      if (!(Number(qtyOf(it)) > 0)) setLiveQty((m) => ({ ...m, [it.id]: m[it.id] || '1' }));
+    } else {
+      setLiveQty((m) => ({ ...m, [it.id]: '' }));   // tick hataya = quantity khaali
+    }
+  };
+  // Quantity type karte hi item khud "shaamil" ho jata hai (owner ko pehle tick dhundhna na pade)
+  const setQty = (it: RateRow, v: string) => {
+    setLiveQty((m) => ({ ...m, [it.id]: v }));
+    if (Number(v) > 0) setIncluded((m) => ({ ...m, [it.id]: true }));
+  };
   // Live hisaab: rate khaali ho to us date ke season ka rate
   const season = seasonFor(dateISO, seasons);
   const liveLines = items.map((it) => {
-    const q = num(liveQty[it.id] ?? defaultQty(it));
+    const q = isIncluded(it) ? num(qtyOf(it)) : 0;
     const typed = String(liveRate[it.id] ?? rates[it.id] ?? '').trim();
     const r = typed === '' ? Number(season === 'peak' ? it.peak_rate : it.off_rate) : num(typed);
     return { q, r, total: q * r };
@@ -98,33 +116,46 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
         <fieldset className="scroll-mt-24 space-y-3 rounded-lg border border-gold/60 bg-amber-50/40 p-4">
           <legend className="px-1 font-semibold">Rate aur paisa (sirf owner)</legend>
           <p className="text-xs text-stone-600">
-            Do dabbe: pehla <b>Qty</b> (kitne), doosra <b>Rate (₹)</b> (ek ka rate). Paisa Qty wale dabbe me nahi likhna.{' '}
-            {small
-              ? 'Tilak, engagement, birthday, other: sab khaali se shuru. Sirf chahiye wali cheez ki quantity bharein. Khaali quantity = line nahi.'
-              : 'Khaali quantity = line nahi. Jo cheez nahi chahiye uski quantity khaali kar dein.'}
-            {' '}Rate khaali chhodo to season ka rate apne aap lagta hai; apna rate likhna ho to bharo.
+            Pehla dabba <b>Qty</b> (kitne), doosra <b>Rate (₹)</b>. Tick hataao to item bill se bahar.
           </p>
           <div key={small ? 'small' : 'big'} className="space-y-2">
             {/* Column ke naam: dono dabbe ek jaise lagte hain, isliye upar Qty aur Rate likha hai. */}
             <div aria-hidden="true" className="flex items-center gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+              <span className="w-5 shrink-0 text-center">✓</span>
               <span className="min-w-0 flex-1">Samaan</span>
               <span className="w-20 text-center">Qty</span>
               <span className="w-24 text-center">Rate (₹)</span>
             </div>
-            {items.map((it) => (
-              <div key={it.id} className="flex items-center gap-2 text-sm">
-                <span className="min-w-0 flex-1">{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
-                <input name={`qty_${it.id}`} inputMode="decimal" defaultValue={defaultQty(it)} onInput={(e) => { const v = e.currentTarget.value; setLiveQty((m) => ({ ...m, [it.id]: v })); }} placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
-                  className="w-20 rounded border p-2 text-right" />
-                <input name={`rate_${it.id}`} inputMode="decimal" defaultValue={rates[it.id] ?? ''} onInput={(e) => { const v = e.currentTarget.value; setLiveRate((m) => ({ ...m, [it.id]: v })); }} placeholder="auto" aria-label={`${it.name} rate (₹)`}
-                  className="w-24 rounded border p-2 text-right" />
-              </div>
-            ))}
+            {items.map((it) => {
+              const on = isIncluded(it);
+              const seasonRate = season === 'peak' ? it.peak_rate : it.off_rate;
+              return (
+                <div key={it.id} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={on} onChange={(e) => toggleItem(it, e.target.checked)}
+                    aria-label={`${it.name} shaamil`} className="h-5 w-5 shrink-0 rounded border-gold" />
+                  <span className={`min-w-0 flex-1 ${on ? '' : 'text-stone-400'}`}>{it.name} <span className="text-xs text-stone-500">({it.unit_type === 'plate' ? 'per plate' : 'per event'})</span></span>
+                  <input name={`qty_${it.id}`} inputMode="decimal" value={qtyOf(it)}
+                    onChange={(e) => setQty(it, e.currentTarget.value)}
+                    placeholder={it.unit_type === 'plate' ? 'plates' : 'qty'} aria-label={`${it.name} quantity`}
+                    className="w-20 rounded border p-2 text-right disabled:bg-stone-100 disabled:text-stone-400" />
+                  <input name={`rate_${it.id}`} inputMode="decimal" value={liveRate[it.id] ?? rates[it.id] ?? ''}
+                    onChange={(e) => { const v = e.currentTarget.value; setLiveRate((m) => ({ ...m, [it.id]: v })); }}
+                    placeholder={formatINR(Number(seasonRate)).replace('₹', '')} aria-label={`${it.name} rate (₹)`}
+                    className="w-24 rounded border p-2 text-right text-xs disabled:bg-stone-100 disabled:text-stone-400" />
+                </div>
+              );
+            })}
           </div>
           <div className="grid gap-3 md:grid-cols-3">
             <label className="space-y-1 text-sm">Discount (₹)
               <input name="discount" inputMode="decimal" defaultValue={val('discount')} onInput={(e) => setDiscountInput(e.currentTarget.value)} className="w-full rounded border p-3" />
             </label>
+            {showAdvance && (
+              <label className="space-y-1 text-sm">Abhi jama (₹)
+                <input name="advance_now" inputMode="decimal" defaultValue={val('advance_now')} placeholder="0" className="w-full rounded border p-3" />
+                <span className="text-xs text-stone-500">Booking save hote hi ye rakam ledger me Cash payment ban jayegi.</span>
+              </label>
+            )}
           </div>
           {/* Live hisaab: form bharte waqt hi total dikhe, save ke baad ka intezaar nahi */}
           <div className="rounded-lg border border-navy/20 bg-white p-3 text-sm" aria-live="polite">
@@ -136,7 +167,7 @@ export function BookingFields({ v, owner, items, qty, rates = {}, autoFill = fal
             </p>
           </div>
           <div className="rounded-lg border border-gold/50 bg-white/70 p-3 text-xs text-stone-700">
-            <p className="font-semibold text-navy">Payment yahan nahi bharta</p>
+            <p className="font-semibold text-navy">Advance yahan, baaki payment baad me</p>
             <p className="mt-1">
               Booking save karne ke baad booking page par <b>Payment jodein</b> se jama karein: har payment ki alag line,
               tareekh, Cash/UPI/Bank aur receipt number milta hai. (Pehle ke &quot;Advance&quot; aur &quot;Balance jama&quot; dabbe hata diye - dono ka kaam ab ye ek ledger karta hai.)

@@ -33,7 +33,7 @@ export default async function NewBookingPage({ params, searchParams }: {
       <h1 className="text-xl font-bold text-navy">Naya booking</h1>
       <Flash error={sp.error} />
       <form action={saveBooking.bind(null, gid, null)} className="mt-4 space-y-4">
-        <BookingFields v={sp} owner={owner} items={(items ?? []) as RateRow[]} qty={qty} autoFill guests={sp.guests ?? ''} seasons={(seasons ?? []) as { start_date: string; end_date: string }[]} />
+        <BookingFields v={sp} owner={owner} items={(items ?? []) as RateRow[]} qty={qty} autoFill guests={sp.guests ?? ''} seasons={(seasons ?? []) as { start_date: string; end_date: string }[]} showAdvance />
         <SubmitButton label={sp.zero_ok === '1' ? 'Haan, ₹0 par save karein' : sp.past_ok === '1' ? 'Haan, purani date par save karein' : 'Booking save karein'} className="w-full rounded-lg bg-navy p-3 font-semibold text-white" />
       </form>
     </main>
