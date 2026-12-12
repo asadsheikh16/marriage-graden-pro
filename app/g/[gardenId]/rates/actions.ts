@@ -66,3 +66,28 @@ export async function deleteSeason(gid: string, seasonId: string) {
   await sb.from('peak_seasons').delete().eq('id', seasonId).eq('garden_id', gid);
   redirect(`${base(gid)}?saved=1`);
 }
+
+/**
+ * Poora rate card ek saath save (ek hi "Sab save karein" button).
+ * Har item ke dabbe: name_<id>, peak_<id>, off_<id>, active_<id>.
+ */
+export async function saveRates(gid: string, fd: FormData) {
+  const sb = await ownerOnly(gid);
+  const { data: items } = await sb.from('rate_items').select('id').eq('garden_id', gid);
+  const rows: { id: string; name: string; peak_rate: number; off_rate: number; active: boolean }[] = [];
+  for (const it of items ?? []) {
+    const name = String(fd.get(`name_${it.id}`) ?? '').trim();
+    const peak = parseNumber(fd.get(`peak_${it.id}`));
+    const off = parseNumber(fd.get(`off_${it.id}`));
+    if (name.length < 2) fail(gid, 'Item ka naam likhein');
+    if ([peak, off].some((n) => Number.isNaN(n) || n < 0)) fail(gid, `${name}: rate sahi number mein likhein (0 ya usse zyada)`);
+    rows.push({ id: it.id, name, peak_rate: peak, off_rate: off, active: fd.has(`active_${it.id}`) });
+  }
+  for (const r of rows) {
+    const { error } = await sb.from('rate_items')
+      .update({ name: r.name, peak_rate: r.peak_rate, off_rate: r.off_rate, active: r.active })
+      .eq('id', r.id).eq('garden_id', gid);
+    if (error) fail(gid, 'Rate save nahi hua. Phir se try karein.');
+  }
+  redirect(`${base(gid)}?saved=1`);
+}
